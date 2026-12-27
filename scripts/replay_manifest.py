@@ -18,4 +18,7 @@ CHAPTERS = [
     {"num": "10", "id": "ch10_alibi", "part": "1", "change": "ALiBi: distance penalty instead of position embeddings"},
     {"num": "11", "id": "ch11_gqa", "part": "1", "change": "Grouped-query attention: 2 KV heads for 8 query heads"},
     {"num": "12", "id": "ch12_shape", "part": "1", "change": "Deep and thin at the same parameter count (43 layers, width 96)"},
+    {"num": "13", "id": "ch13_vocab", "part": "1", "change": "8k BPE vocabulary trained on the corpus"},
+    {"num": "14", "id": "ch14_mla", "part": "1", "change": "Latent KV cache, 4x smaller per-token cache (MLA)"},
+    {"num": "15", "id": "ch15_modern", "part": "1", "change": "Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA"},
 ]
