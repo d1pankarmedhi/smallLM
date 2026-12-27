@@ -1,0 +1,165 @@
+{
+  "chapter": "ch16_schedule",
+  "seed": 1,
+  "params": 14564945,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.99893,
+      "val_bpb": 1.42063,
+      "val_nats": 4.00786,
+      "perplexity": 55.029
+    },
+    {
+      "step": 400,
+      "train_loss": 3.39339,
+      "val_bpb": 1.22303,
+      "val_nats": 3.45042,
+      "perplexity": 31.514
+    },
+    {
+      "step": 600,
+      "train_loss": 3.1499,
+      "val_bpb": 1.10116,
+      "val_nats": 3.1066,
+      "perplexity": 22.345
+    },
+    {
+      "step": 800,
+      "train_loss": 2.79024,
+      "val_bpb": 1.02761,
+      "val_nats": 2.89908,
+      "perplexity": 18.157
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.76433,
+      "val_bpb": 0.9759,
+      "val_nats": 2.75321,
+      "perplexity": 15.693
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.62935,
+      "val_bpb": 0.93773,
+      "val_nats": 2.64553,
+      "perplexity": 14.091
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.52244,
+      "val_bpb": 0.91357,
+      "val_nats": 2.57737,
+      "perplexity": 13.163
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.51436,
+      "val_bpb": 0.89008,
+      "val_nats": 2.51109,
+      "perplexity": 12.318
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.4842,
+      "val_bpb": 0.87361,
+      "val_nats": 2.46462,
+      "perplexity": 11.759
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.34429,
+      "val_bpb": 0.86238,
+      "val_nats": 2.43295,
+      "perplexity": 11.392
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.40965,
+      "val_bpb": 0.85239,
+      "val_nats": 2.40476,
+      "perplexity": 11.076
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.44113,
+      "val_bpb": 0.84705,
+      "val_nats": 2.3897,
+      "perplexity": 10.91
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.27173,
+      "val_bpb": 0.84648,
+      "val_nats": 2.38808,
+      "perplexity": 10.893
+    }
+  ],
+  "final": {
+    "val_bpb": 0.84648,
+    "perplexity": 10.893,
+    "val_nats": 2.38808
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 558.22,
+  "train_tokens_per_s": 35822.2,
+  "peak_memory_mb": 6988.3,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 150,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Sue. Sue had a funny hat that she loved to play with her friends. They would play tag, jump, and jump, and chase them every day.\nOne day, Sue's friend, Sue, came over to play. She saw Sue playing with a ball coming from the park. Sue wanted to play too, so she ran to her ball. Sue's mom saw the ball and was trying to catch it. They laughed and played with the ball all"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran away and ran away. He pushed the cat up her and shouted, \"Yay!\"\nTim stopped and didn't want to be scared anymore. He tried again, but he could not find the cat. The cat was scared of the cat. Tim and the cat became best friends, and they became friends.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily was eating a big, red ball. She saw a big red ball in the yard. The ball had many colors.\nLily wanted to find the ball. She tried to push the ball hard. But she fell into the air. She covered it with her mouth. She pulled and pulled, but it did not open.\nLily saw her ball on the road. She was sad. She did not give it back. She had her ball, but it was too late. The ball"
+    }
+  ],
+  "timestamp": "2026-12-27 09:44:06"
+}

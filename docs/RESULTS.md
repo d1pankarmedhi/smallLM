@@ -18,10 +18,11 @@
 | 13 | 8k BPE vocabulary trained on the corpus | 3,754,240 | 0.8636 | 1 | 55,136 | 363s | Tesla T4 |
 | 14 | Latent KV cache, 4x smaller per-token cache (MLA) | 14,499,409 | 0.9136 | 1 | 35,904 | 557s | Tesla T4 |
 | 15 | Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA | 7,820,544 | 0.7926 | 1 | 60,997 | 328s | Tesla T4 |
-| 16 | Scaled residual init, shorter warmup, cosine vs WSD | | not measured yet | | | | |
-| 17 | Weight decay groups, then Muon (--set optimizer=muon) | | not measured yet | | | | |
-| 18 | Fused qkv, fused AdamW, activation checkpointing, opt-in compile | | not measured yet | | | | |
-| 19 | Gradient accumulation: effective batch 64 on the same token budget | | not measured yet | | | | |
+| 16 | Scaled residual init, shorter warmup, cosine vs WSD | 14,564,945 | 0.8465 | 1 | 35,822 | 558s | Tesla T4 |
+| 17 | Weight decay groups: no decay on 1D params | 14,564,945 | 0.8621 | 1 | 35,807 | 558s | Tesla T4 |
+| 17b | Muon optimizer for hidden matrices (AdamW for embedding/head) | 14,564,945 | 0.7679 | 1 | 30,618 | 653s | Tesla T4 |
+| 18 | Fused qkv, fused AdamW, activation checkpointing, opt-in compile | 14,564,945 | 0.8659 | 1 | 36,726 | 544s | Tesla T4 |
+| 19 | Gradient accumulation: effective batch 64 on the same token budget | 14,564,945 | 1.0596 | 1 | 36,737 | 544s | Tesla T4 |
 | 23 | KV cache: prefill once, decode one token at a time | | not measured yet | | | | |
 | 24 | Static preallocated cache, no per-step torch.cat | | not measured yet | | | | |
 | 25 | Output head on the last position only | | not measured yet | | | | |

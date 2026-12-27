@@ -1,0 +1,165 @@
+{
+  "chapter": "ch17_optimizer",
+  "seed": 1,
+  "params": 14564945,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.95188,
+      "val_bpb": 1.40376,
+      "val_nats": 3.96029,
+      "perplexity": 52.473
+    },
+    {
+      "step": 400,
+      "train_loss": 3.45235,
+      "val_bpb": 1.24476,
+      "val_nats": 3.51172,
+      "perplexity": 33.506
+    },
+    {
+      "step": 600,
+      "train_loss": 3.23078,
+      "val_bpb": 1.13212,
+      "val_nats": 3.19392,
+      "perplexity": 24.384
+    },
+    {
+      "step": 800,
+      "train_loss": 2.85497,
+      "val_bpb": 1.04837,
+      "val_nats": 2.95765,
+      "perplexity": 19.253
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.83005,
+      "val_bpb": 0.99562,
+      "val_nats": 2.80883,
+      "perplexity": 16.59
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.67451,
+      "val_bpb": 0.956,
+      "val_nats": 2.69707,
+      "perplexity": 14.836
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.58233,
+      "val_bpb": 0.92796,
+      "val_nats": 2.61796,
+      "perplexity": 13.708
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.56514,
+      "val_bpb": 0.9067,
+      "val_nats": 2.55798,
+      "perplexity": 12.91
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.53265,
+      "val_bpb": 0.89068,
+      "val_nats": 2.51277,
+      "perplexity": 12.339
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.39975,
+      "val_bpb": 0.87906,
+      "val_nats": 2.48,
+      "perplexity": 11.941
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.45928,
+      "val_bpb": 0.86887,
+      "val_nats": 2.45126,
+      "perplexity": 11.603
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.49428,
+      "val_bpb": 0.86365,
+      "val_nats": 2.43654,
+      "perplexity": 11.433
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.32132,
+      "val_bpb": 0.86211,
+      "val_nats": 2.43218,
+      "perplexity": 11.384
+    }
+  ],
+  "final": {
+    "val_bpb": 0.86211,
+    "perplexity": 11.384,
+    "val_nats": 2.43218
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 558.46,
+  "train_tokens_per_s": 35806.6,
+  "peak_memory_mb": 6988.3,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": true,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little boy named Tim. Tim had a funny hat that he loved to play with his friends. They would run and watch everything together.\nOne day, Tim saw a big red ball by his home. He wanted to go on the ball, so he decided to jump the ball. He took it up a big hug and started to use it to try.\nAs Tim swam, the ball went up the ball. The ball started to talk! He played with the ball"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran to the club. The dog pushed the animals and the dog were safe. They saw her and smiled.\nThe little dog was very happy to have a lesson. He knew he had a big idea. When the dog came back to the park, the dog was a cozy dog. The dog was happy too.\nThe dog and the dog became good friends. They played games and had fun in the fun day.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily found a big, round ball in his room. She wanted to play with it. Lily asked her dad, \"Can I have the ball?\" Her dad told her about it. They said, \"Yes, we can find something else.\"\nLily went to the park. They saw a big tree with a lot of fun things. Lily saw a squirrel and picked up the ball. She picked the ball up and splashed it up. The squirrel was very happy and said, \"Thank you"
+    }
+  ],
+  "timestamp": "2026-12-27 09:53:32"
+}

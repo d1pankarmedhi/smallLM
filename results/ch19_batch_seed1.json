@@ -1,0 +1,102 @@
+{
+  "chapter": "ch19_batch",
+  "seed": 1,
+  "params": 14564945,
+  "steps": 610,
+  "tokens_seen": 19988480,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.61886,
+      "val_bpb": 1.32551,
+      "val_nats": 3.73954,
+      "perplexity": 42.078
+    },
+    {
+      "step": 400,
+      "train_loss": 3.19206,
+      "val_bpb": 1.13128,
+      "val_nats": 3.19157,
+      "perplexity": 24.327
+    },
+    {
+      "step": 600,
+      "train_loss": 3.02817,
+      "val_bpb": 1.06121,
+      "val_nats": 2.99388,
+      "perplexity": 19.963
+    },
+    {
+      "step": 610,
+      "train_loss": 3.0122,
+      "val_bpb": 1.05961,
+      "val_nats": 2.98937,
+      "perplexity": 19.873
+    }
+  ],
+  "final": {
+    "val_bpb": 1.05961,
+    "perplexity": 19.873,
+    "val_nats": 2.98937
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 544.09,
+  "train_tokens_per_s": 36737.4,
+  "peak_memory_mb": 7043.1,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 4,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Tom. She had a funny boy named Mia. Lily loved to play with her friends who loved to play all day. One day, while they saw a big red ball by his toys on the park with.\n\"Look, Lily. Ben said, please!\" They did not want to play together. They all played a long time.\n\"We have a big pumpkin!\" Lily says Tom says. \"What do it?\" Ben says.\nThey ask their"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog with fun day together. At the girl, the sheep learned that it was now. She put the train everywhere for a little girl and helped her mom.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily wanted to play with him. She tried to march around the pretty. She tried to massage and thought about a spicy words. She wanted it was too.\n\"Wow, Ben, Spot, I will. I play with me?\" Lily asked.\nAnna ran and Lily came to Ben. They found a loud noise and wanted to play with it. They all wanted to tell her mom's friend. She said, \"No, I will not yours. You can go to help me?\"\n"
+    }
+  ],
+  "timestamp": "2026-12-27 10:12:11"
+}

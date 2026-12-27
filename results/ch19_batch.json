@@ -1,0 +1,18 @@
+{
+  "chapter": "ch19_batch",
+  "seeds": [
+    1
+  ],
+  "params": 14564945,
+  "uniform_bpb": 3.837,
+  "val_bpb_runs": [
+    1.0596
+  ],
+  "val_bpb_mean": 1.0596,
+  "val_bpb_std": 0.0,
+  "wall_time_s_mean": 544.1,
+  "train_tokens_per_s_mean": 36737.4,
+  "peak_memory_mb": 7043.1,
+  "device": "Tesla T4",
+  "tokens_seen": 19988480
+}
