@@ -325,6 +325,14 @@ h1 {
   color: var(--muted);
 }
 
+.paper-figure {
+  margin: 30px auto 38px;
+}
+
+.prose + .paper-figure {
+  margin-top: 26px;
+}
+
 .fig-label {
   font-weight: 600;
   color: var(--ink);
@@ -333,6 +341,7 @@ h1 {
 /* ---------- Prose ---------- */
 
 .prose {
+  overflow-wrap: anywhere;
   font-size: 18.5px;
   line-height: 1.65;
 }

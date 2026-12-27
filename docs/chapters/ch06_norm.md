@@ -100,3 +100,27 @@ Normalization keeps the residual stream at a predictable scale before each
 sublayer. RMSNorm keeps that job and drops the centering step. That a model
 without centering still trains and scores close to the LayerNorm baseline is
 the point of the chapter.
+
+## Paper
+
+Ba, Kiros and Hinton (2016), "Layer Normalization",
+https://arxiv.org/abs/1607.06450, proposed computing the mean and variance for
+normalization from all summed inputs to a layer for a single training case,
+rather than across a mini-batch. Each neuron also keeps its own adaptive gain
+and bias, and the computation is identical at training and test time; the paper
+reports substantially reduced training time on sequence tasks and stable
+recurrent dynamics. Zhang and Sennrich (2019), "Root Mean Square Layer
+Normalization", https://arxiv.org/abs/1910.07467, argue that LayerNorm's
+re-centering is dispensable and propose RMSNorm, which keeps only the
+root-mean-square rescaling and a learned gain. They report comparable
+performance to LayerNorm while reducing running time by 7% to 64% across
+different models.
+
+**Paper figure:** [open the figure](../diagrams/ch06_norm_paper.html)
+
+The figure contrasts the two norms on a (B, T, 128) vector: LayerNorm subtracts
+the mean, divides by sqrt(var(x) + eps), then applies weight and bias, while
+RMSNorm divides by sqrt(mean(x^2) + eps) and applies weight only. In the chapter
+code `RMSNorm` (lines 30-45) replaces all 17 `nn.LayerNorm` modules, dropping 17
+biases of width 128 for 2,176 fewer parameters; the model has 14,562,769
+parameters and measures 0.8681 BPB.

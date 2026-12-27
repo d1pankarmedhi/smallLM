@@ -102,3 +102,27 @@ The limit is the one-token history. A bigram can learn common word pairs, but
 it cannot use the subject from ten tokens back. Chapter 02 widens the window
 to 64 tokens with an MLP, chapter 03 makes the window content-based with
 attention, and chapter 04 reaches 0.8665.
+
+## Paper
+
+Shannon (1948), "A Mathematical Theory of Communication", Bell System
+Technical Journal 27(3), 379-423,
+https://doi.org/10.1002/j.1538-7305.1948.tb01338.x. The paper describes n-gram
+approximations to English, where each next symbol is scored from the symbols
+before it and digram probabilities give the second-order approximation, the
+bigram model used here.
+
+Jurafsky and Martin, "Speech and Language Processing" (3rd ed. draft, 2026),
+chapter 3, "N-gram Language Models",
+https://web.stanford.edu/~jurafsky/slp3/3.pdf. The chapter covers bigram
+probabilities from counts, smoothing unseen pairs, and interpolation or
+backoff to lower-order distributions, which is the `alpha = 1.0` backoff row
+used here.
+
+**Paper figure:** [open the figure](../diagrams/ch01_bigram_paper.html)
+
+The figure shows the bigram table as 50,257 rows `P(next | prev)` with each
+row normalized, and one worked row for prev `' the'` (id 262): 200,385 counts
+and 2,918 non-zero next tokens, where `park` (count 8,049) gets 0.0402 and a
+zero-count `' the'` gets 1.88e-07 through the unigram prior. The measured
+score for the table is 1.3245 BPB.

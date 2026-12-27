@@ -106,3 +106,36 @@ WSD pays off only when checkpoints from the stable phase are reused. The
 stable phase ends at step 1,952, so stopping early gets nearly final
 quality; a single final checkpoint costs the same as cosine. Larger runs use
 the same warmup-cosine shape and scaled init.
+
+## Paper
+
+- Radford et al. (2019), "Language Models are Unsupervised Multitask Learners",
+  https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf.
+  Section 2.3 (Model) scales the weights of residual layers at initialization by
+  `1 / sqrt(N)`, where N is the number of residual layers. With 8 blocks and two
+  residual projections per block, N = 16, so `1 / sqrt(16) = 0.25` and
+  0.02 * 0.25 = 0.005.
+- Hu et al. (2024), "MiniCPM: Unveiling the Potential of Small Language Models
+  with Scalable Training Strategies", https://arxiv.org/abs/2404.06395. Introduces
+  the warmup-stable-decay (WSD) learning-rate scheduler, which holds a constant
+  rate and decays only at the end so checkpoints from the stable phase stay
+  reusable; `wsd_lambda` in `smalllm/core/optim.py` implements it.
+- Vaswani et al. (2017), "Attention Is All You Need",
+  https://arxiv.org/abs/1706.03762. Section 5.3 warms up Adam with a linear
+  increase over `warmup_steps = 4000` before decaying; this chapter uses the same
+  warmup idea with 150 steps.
+- Loshchilov and Hutter (2017), "SGDR: Stochastic Gradient Descent with Warm
+  Restarts", https://arxiv.org/abs/1608.03983. Equation 5 gives the cosine
+  annealing schedule `eta_min + 0.5 * (eta_max - eta_min) * (1 + cos(pi * T_cur /
+  T_i))`; `CosineAnnealingLR` in `build_scheduler` runs one cycle without warm
+  restarts.
+
+**Paper figure:** [open the figure](../diagrams/ch16_schedule_paper.html)
+
+The left panel shows the scaled residual initialization from the GPT-2 paper:
+`resid_scale = 1 / sqrt(2 * 8) = 0.25` turns the 16 residual output matrices
+from std 0.02 to 0.005. The right panel follows the cosine vs WSD comparison in
+Figure 15 of Hu et al. (2024) at this chapter's 2,441-step budget: both curves
+share the 150-step warmup, cosine decays from step 150 to 1e-4, and WSD holds
+1e-3 to step 1,952 before its 488-step decay; the measured row uses cosine and
+reaches 0.8465 BPB.

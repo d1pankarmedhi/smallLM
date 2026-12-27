@@ -101,3 +101,27 @@ This model has no residual connection and no normalization. Its output is one
 attention mix followed directly by a linear head. Chapter 04 adds two
 residual sublayers per block, LayerNorm, and 8 stacked blocks; attention
 alone is not the whole architecture.
+
+## Paper
+
+Bahdanau, Cho and Bengio (2015), "Neural Machine Translation by Jointly
+Learning to Align and Translate", https://arxiv.org/abs/1409.0473. The paper
+adds attention to an encoder-decoder: the decoder forms a query from its
+state, scores every encoder position, and takes a weighted sum of their
+representations, so alignment is learned from content instead of a
+fixed-length vector.
+
+Vaswani et al. (2017), "Attention Is All You Need",
+https://arxiv.org/abs/1706.03762. The paper replaces recurrence with scaled
+dot-product attention: `Q K^T / sqrt(d_k)` followed by a softmax and a
+weighted sum of `V`, which is the operation in this chapter's
+`CausalSelfAttention`.
+
+**Paper figure:** [open the figure](../diagrams/ch03_attention_paper.html)
+
+The figure redraws the left panel of Figure 2 of Vaswani et al. (2017) with
+the shape example `B = 2`, `T = 8`, `C = 128` and the chapter's causal mask
+added: scores are `(2, 8, 8)`, scaled by `1 / sqrt(128)`, masked to `-inf`
+where `j > i`, softmaxed per row, and mixed with `v`. For `T = 8` the lower
+triangle keeps 36 of 64 cells; the model has 12,998,097 parameters and no
+measured BPB row yet.

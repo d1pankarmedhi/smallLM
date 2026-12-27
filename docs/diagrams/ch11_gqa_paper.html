@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GQA: 8 query heads, 2 shared KV heads - Paper mechanism - Chapter 11</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1040px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .caption {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Paper mechanism - Chapter 11</p>
+    <h1>GQA: 8 query heads, 2 shared KV heads</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch11-gqa-paper-title ch11-gqa-paper-desc">
+        <title id="ch11-gqa-paper-title">GQA: 8 query heads, 2 shared KV heads</title>
+        <desc id="ch11-gqa-paper-desc">Comparison of multi-head, multi-query and grouped-query attention at eight query heads, showing eight, one or two key-value heads and 256, 32 or 64 cached numbers per token per layer.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="40" y="92" width="280" height="348" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="48" y="96" width="96" height="12" rx="2" fill="#f5f5f5"/><text x="96" y="105" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">MHA: 8 KV HEADS</text>
+<path d="M 68,176 L 68,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 100,176 L 100,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 132,176 L 132,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 164,176 L 164,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 196,176 L 196,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 228,176 L 228,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 260,176 L 260,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 292,176 L 292,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<rect x="54" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="54" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="68" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="86" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="86" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="100" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="118" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="118" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="132" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="150" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="150" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="164" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="182" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="182" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="196" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="214" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="214" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="228" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="246" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="246" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="260" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="278" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="278" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="292" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="54" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="54" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="68" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="86" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="86" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="100" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="118" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="118" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="132" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="150" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="150" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="164" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="182" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="182" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="196" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="214" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="214" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="228" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="246" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="246" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="260" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="278" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="278" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<text x="180" y="306" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">KV HEADS: 8</text>
+<text x="180" y="340" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CACHE 256</text>
+<text x="180" y="362" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NUMBERS PER TOKEN PER LAYER</text>
+<text x="180" y="392" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">8 x 16 x 2 = 256</text>
+<text x="180" y="418" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">k_proj, v_proj: 128 -&gt; 128</text>
+<rect x="340" y="92" width="280" height="348" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="348" y="96" width="92" height="12" rx="2" fill="#f5f5f5"/><text x="394" y="105" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">MQA: 1 KV HEAD</text>
+<path d="M 368,176 L 368,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 400,176 L 400,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 432,176 L 432,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 464,176 L 464,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 496,176 L 496,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 528,176 L 528,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 560,176 L 560,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 592,176 L 592,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 368,204 L 592,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 480,204 L 480,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<rect x="354" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="354" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="368" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="386" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="386" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="400" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="418" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="418" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="432" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="450" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="450" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="464" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="482" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="482" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="496" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="514" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="514" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="528" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="546" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="546" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="560" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="578" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="578" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="592" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="466" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="466" y="232" width="28" height="20" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="480" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<text x="480" y="306" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">KV HEADS: 1</text>
+<text x="480" y="340" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CACHE 32</text>
+<text x="480" y="362" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NUMBERS PER TOKEN PER LAYER</text>
+<text x="480" y="392" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1 x 16 x 2 = 32</text>
+<text x="480" y="418" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">n_kv_head = 1</text>
+<rect x="640" y="92" width="280" height="348" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="648" y="96" width="96" height="12" rx="2" fill="#f5f5f5"/><text x="696" y="105" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">GQA: 2 KV HEADS</text>
+<path d="M 668,176 L 668,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 700,176 L 700,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 732,176 L 732,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 764,176 L 764,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 668,204 L 764,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 716,204 L 716,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 796,176 L 796,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 828,176 L 828,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 860,176 L 860,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 892,176 L 892,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 796,204 L 892,204" fill="none" stroke="#5a6580" stroke-width="1"/>
+<path d="M 844,204 L 844,232" fill="none" stroke="#5a6580" stroke-width="1"/>
+<rect x="654" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="654" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="668" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="686" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="686" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="700" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="718" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="718" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="732" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="750" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="750" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="764" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="782" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="782" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="796" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="814" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="814" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="828" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="846" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="846" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="860" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="878" y="156" width="28" height="20" rx="4" fill="#f5f5f5"/><rect x="878" y="156" width="28" height="20" rx="4" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="892" y="170" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Q</text>
+<rect x="702" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="702" y="232" width="28" height="20" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="716" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<rect x="830" y="232" width="28" height="20" rx="6" fill="#f5f5f5"/>
+<rect x="830" y="232" width="28" height="20" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="844" y="246" fill="#2d3142" font-size="8" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV</text>
+<text x="780" y="306" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">KV HEADS: 2</text>
+<text x="780" y="340" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CACHE 64</text>
+<text x="780" y="362" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">NUMBERS PER TOKEN PER LAYER</text>
+<text x="780" y="392" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2 x 16 x 2 = 64</text>
+<text x="780" y="418" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">k_proj, v_proj: 128 -&gt; 32</text>
+<text x="480" y="474" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GQA CUTS THE CACHE 4x: 256 -&gt; 64 NUMBERS PER TOKEN PER LAYER</text>
+<text x="480" y="498" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PARAMS 14,368,337 (196,608 FEWER) / VAL BPB 0.8826 VS 0.8665</text>
+<text x="480" y="522" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ADAPTED FROM FIGURE 2 OF AINSLIE ET AL. (2023) / NO CACHE IN CH11: THESE ARE ARITHMETIC</text>
+<line x1="40" y1="546" x2="920" y2="546" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="564" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="555" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="564" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Q head</text>
+<rect x="222" y="555" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="260" y="564" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">KV head</text>
+<rect x="333" y="555" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="371" y="564" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">GQA shared KV</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

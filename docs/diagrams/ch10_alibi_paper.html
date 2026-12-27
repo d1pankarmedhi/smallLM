@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALiBi bias: head 0 local, head 7 far - Paper mechanism - Chapter 10</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1040px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .caption {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Paper mechanism - Chapter 10</p>
+    <h1>ALiBi bias: head 0 local, head 7 far</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch10-alibi-paper-title ch10-alibi-paper-desc">
+        <title id="ch10-alibi-paper-title">ALiBi bias: head 0 local, head 7 far</title>
+        <desc id="ch10-alibi-paper-desc">Lower-triangular ALiBi score biases for head 0 (slope 0.5) and head 7 (slope 0.00390625), where each penalty depends only on query-key distance i - j.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="480" y="66" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MEASURED ROW INVALID (MASK BUG): NO BPB NUMBER PENDING RERUN</text>
+<rect x="40" y="96" width="420" height="340" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="48" y="100" width="108" height="12" rx="2" fill="#f5f5f5"/><text x="102" y="109" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">HEAD 0  SLOPE 0.5</text>
+<text x="250" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ROWS: QUERY i / COLS: KEY j 0..5</text>
+<rect x="108" y="148" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="130" y="170" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="156" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="178" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="204" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="226" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="252" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="274" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="300" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="322" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="348" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="370" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="108" y="188" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="130" y="210" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.5</text>
+<rect x="156" y="188" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="178" y="210" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="204" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="226" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="252" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="274" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="300" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="322" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="348" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="370" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="108" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="130" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.0</text>
+<rect x="156" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="178" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.5</text>
+<rect x="204" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="226" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="252" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="274" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="300" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="322" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="348" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="370" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="108" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="130" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.5</text>
+<rect x="156" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="178" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.0</text>
+<rect x="204" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="226" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.5</text>
+<rect x="252" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="274" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="300" y="268" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="322" y="290" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="348" y="268" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="370" y="290" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="108" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="130" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-2.0</text>
+<rect x="156" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="178" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.5</text>
+<rect x="204" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="226" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.0</text>
+<rect x="252" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="274" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.5</text>
+<rect x="300" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="322" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="348" y="308" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="370" y="330" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="108" y="348" width="44" height="36" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="0.8"/>
+<text x="130" y="370" fill="#bf4520" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-2.5</text>
+<rect x="156" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="178" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-2.0</text>
+<rect x="204" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="226" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.5</text>
+<rect x="252" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="274" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-1.0</text>
+<rect x="300" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="322" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.5</text>
+<rect x="348" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="370" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="500" y="96" width="420" height="340" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="508" y="100" width="148" height="12" rx="2" fill="#f5f5f5"/><text x="582" y="109" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">HEAD 7  SLOPE 0.00390625</text>
+<text x="710" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ROWS: QUERY i / COLS: KEY j 0..5</text>
+<rect x="568" y="148" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="590" y="170" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="616" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="638" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="664" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="686" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="712" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="734" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="760" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="782" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="808" y="148" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="830" y="170" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="568" y="188" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="590" y="210" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0039</text>
+<rect x="616" y="188" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="638" y="210" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="664" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="686" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="712" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="734" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="760" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="782" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="808" y="188" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="830" y="210" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="568" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="590" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0078</text>
+<rect x="616" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="638" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0039</text>
+<rect x="664" y="228" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="686" y="250" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="712" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="734" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="760" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="782" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="808" y="228" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="830" y="250" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="568" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="590" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0117</text>
+<rect x="616" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="638" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0078</text>
+<rect x="664" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="686" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0039</text>
+<rect x="712" y="268" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="734" y="290" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="760" y="268" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="782" y="290" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="808" y="268" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="830" y="290" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="568" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="590" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0156</text>
+<rect x="616" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="638" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0117</text>
+<rect x="664" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="686" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0078</text>
+<rect x="712" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="734" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0039</text>
+<rect x="760" y="308" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="782" y="330" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<rect x="808" y="308" width="44" height="36" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.12)" stroke-width="0.8" stroke-dasharray="3,3"/>
+<text x="830" y="330" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x</text>
+<rect x="568" y="348" width="44" height="36" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="0.8"/>
+<text x="590" y="370" fill="#bf4520" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0195</text>
+<rect x="616" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="638" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0156</text>
+<rect x="664" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="686" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0117</text>
+<rect x="712" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="734" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0078</text>
+<rect x="760" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="782" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-0.0039</text>
+<rect x="808" y="348" width="44" height="36" rx="2" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+<text x="830" y="370" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<text x="480" y="470" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">DISTANCE 5 (i=5, j=0): HEAD 0 ADDS -2.50, HEAD 7 ADDS -0.0195</text>
+<text x="480" y="494" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">SLOPES 2^-1 TO 2^-8 FOR 8 HEADS / BIAS DEPENDS ONLY ON i - j</text>
+<text x="480" y="518" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ADAPTED FROM FIGURE 3 OF PRESS ET AL. (2022)</text>
+<line x1="40" y1="540" x2="920" y2="540" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="558" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="549" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="154" y="558" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Causal bias cell</text>
+<rect x="276" y="549" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="314" y="558" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Distance 5 cell</text>
+<rect x="431" y="549" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="469" y="558" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Future masked</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

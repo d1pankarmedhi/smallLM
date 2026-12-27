@@ -49,10 +49,10 @@ llm_reference.html`), states what the book builds and for whom, and lists the
 primary sources. It sits between the cover and the measured ladder so a new
 reader meets the machine before the results.
 
-Sections inside a chapter use different composition: a wide figure, a
-two-column-at-most measured-facts table, running prose, and a code block,
-followed by a pager. The rhythm alternates visual and text blocks instead of
-repeating one card grid.
+Sections inside a chapter use different composition: a wide chapter figure,
+running prose, a measured-facts table, a code block, and at the end a Paper
+section with the cited sources and a second full-width mechanism figure. The
+rhythm alternates visual and text blocks instead of repeating one card grid.
 
 ## Dials
 
@@ -76,7 +76,10 @@ recognizable with the logo swapped out.
 ## Sources of content
 
 Chapter pages come from `docs/chapters/*.md`, the measured JSON under
-`results/`, and `scripts/replay_manifest.py`. The index introduction is static
+`results/`, and `scripts/replay_manifest.py`. The Paper section of each
+chapter cites the primary paper and embeds `docs/diagrams/<id>_paper.html`,
+whose spec lives in `scripts/diagram_specs/<id>_paper.py`; the citation map
+is `scripts/diagram_specs/PAPER_PLAN.md`. The index introduction is static
 copy in `scripts/build_site.py` and cites its sources inline (Vaswani 2017,
 Radford 2019, Brown 2020, Kaplan 2020, Hoffmann 2022, Eldan and Li 2023).
 Nothing is invented, and unmeasured rows honestly say "not measured yet".

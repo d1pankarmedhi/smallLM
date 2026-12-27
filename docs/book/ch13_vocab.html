@@ -114,9 +114,9 @@
         <title id="ch13-vocab-title">A smaller vocabulary</title>
         <desc id="ch13-vocab-desc">Bar chart of parameter count in millions for two vocabulary sizes: the 50,257-token table at 14.56 million parameters and 0.8665 BPB, and the focal 8,192-token table at 3.75 million parameters and 0.8636 BPB.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch13_vocab" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch13_vocab" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch13_vocab" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <text x="112" y="475.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
@@ -250,7 +250,86 @@ easier only because its alphabet is smaller.</p>
 1.5x faster. The 50,257 table dominates only because <code>n_embd = 128</code> and
 <code>n_layer = 8</code> are small; as width grows, the tables grow linearly while
 attention and MLP costs grow with <code>n_embd^2</code>.</p>
+<h2>Paper</h2>
+<ul>
+<li>Sennrich, Haddow and Birch (2016), "Neural Machine Translation of Rare Words with Subword Units", <a href="https://arxiv.org/abs/1508.07909">https://arxiv.org/abs/1508.07909</a>. Introduces byte pair encoding (BPE) as a subword segmentation for neural machine translation, so rare and unseen words are represented as sequences of smaller units. The paper reports gains of 1.1 and 1.3 BLEU over a back-off dictionary baseline on WMT 15 English-German and English-Russian.</li>
+<li>Tao et al. (2024), "Scaling Laws with Vocabulary: Larger Models Deserve Larger Vocabularies", <a href="https://arxiv.org/abs/2407.13623">https://arxiv.org/abs/2407.13623</a>. Studies vocabulary size as a scaling variable over 33M to 3B parameter models and concludes that the compute-optimal vocabulary size grows with the compute budget; it predicts an optimal vocabulary of at least 216K for Llama2-70B against its 32K. That is the large-model direction of the trade; chapter 13 measures the small-model end.</li>
+<li>Eldan and Li (2023), "TinyStories: How Small Can Language Models Be and Still Speak Coherent English?", <a href="https://arxiv.org/abs/2305.07759">https://arxiv.org/abs/2305.07759</a>. Trains coherent models below 10M parameters on synthetic short stories. The paper keeps only the top 10K most common tokens of the GPT-Neo tokenizer, evidence that a vocabulary near 10K can work at tiny scale.</li>
+</ul>
+<p>The figure below is redrawn after Figure 1 of Sennrich et al. (2016) for the toy dictionary {low, lowest, newer, wider}, alongside this chapter's vocabulary trade. Chapter 13 trains a BPE tokenizer from 256 raw bytes up to 8,192 entries (<code>data/prepare_tokenizer.py</code>), then sets <code>vocab_size = 8192</code> and <code>tokenizer_path = "data/tokenizer_8k.json"</code>. Parameters fall from 14,564,945 to 3,754,240 and throughput rises from 35,963 to 55,136 tokens/s at 0.8636 BPB with 4.113 bytes per token.</p>
         </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 13, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch13-vocab-paper-title ch13-vocab-paper-desc">
+        <title id="ch13-vocab-paper-title">BPE merges and the 8,192 vocabulary</title>
+        <desc id="ch13-vocab-paper-desc">The four BPE merge operations learned from a toy word dictionary in the Sennrich et al. paper, next to the chapter 13 vocabulary trade: 14.56 to 3.75 million parameters, 0.8665 to 0.8636 BPB, and 35,963 to 55,136 tokens per second.</desc>
+        <defs>
+          <marker id="arrow-ch13_vocab_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch13_vocab_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch13_vocab_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="40" y="88" width="420" height="384" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="48" y="92" width="164" height="12" rx="2" fill="#f5f5f5"/><text x="130" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SENNRICH FIG. 1: BPE MERGES</text>
+<text x="64" y="132" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">DICT: LOW, LOWEST, NEWER, WIDER (ONE EACH)</text>
+<text x="64" y="154" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">DOT = END-OF-WORD BOUNDARY</text>
+<rect x="60" y="196" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="196" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="68" y="202" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="80" y="211" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">M1</text>
+<text x="150" y="232" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">r . -&gt; r.</text>
+<text x="150" y="248" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">merge 1 of 4</text>
+<rect x="260" y="196" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="260" y="196" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="268" y="202" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="280" y="211" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">M2</text>
+<text x="350" y="232" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">l o -&gt; lo</text>
+<text x="350" y="248" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">merge 2 of 4</text>
+<rect x="60" y="280" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="280" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="68" y="286" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="80" y="295" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">M3</text>
+<text x="150" y="316" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">lo w -&gt; low</text>
+<text x="150" y="332" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">merge 3 of 4</text>
+<rect x="260" y="280" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="260" y="280" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="268" y="286" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="280" y="295" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">M4</text>
+<text x="350" y="316" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">e r . -&gt; er.</text>
+<text x="350" y="332" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">merge 4 of 4</text>
+<text x="250" y="400" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">AT TEST TIME: SPLIT WORD INTO CHARS, APPLY MERGES IN ORDER</text>
+<text x="250" y="426" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">256 RAW BYTES -&gt; 8,192 ENTRIES (CH13 TOKENIZER)</text>
+<rect x="500" y="88" width="420" height="384" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="508" y="92" width="168" height="12" rx="2" fill="#f5f5f5"/><text x="592" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">VOCAB TRADE: 50,257 -&gt; 8,192</text>
+<text x="672" y="132" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">VOCAB</text>
+<text x="744" y="132" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">50,257</text>
+<text x="848" y="132" fill="#bf4520" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">8,192</text>
+<text x="672" y="168" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">PARAMS</text>
+<text x="744" y="168" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">14,564,945</text>
+<text x="848" y="168" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3,754,240</text>
+<text x="672" y="196" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">VAL BPB</text>
+<text x="744" y="196" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.8665</text>
+<text x="848" y="196" fill="#bf4520" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.8636</text>
+<text x="672" y="224" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">TOKENS/S</text>
+<text x="744" y="224" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">35,963</text>
+<text x="848" y="224" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">55,136</text>
+<text x="672" y="252" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">WALL TIME</text>
+<text x="744" y="252" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">556 s</text>
+<text x="848" y="252" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">363 s</text>
+<text x="672" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">BYTES/TOKEN</text>
+<text x="744" y="280" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4.0701</text>
+<text x="848" y="280" fill="#2d3142" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4.113</text>
+<line x1="524" y1="324" x2="896" y2="324" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="524" y="352" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">EMBEDDING + HEAD: 12,916,049 -&gt; 2,105,344 PARAMS</text>
+<text x="524" y="378" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">THE 8,192 VOCAB IS 3.9x SMALLER AT 0.8636 BPB</text>
+<text x="524" y="404" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">UNIFORM BPB 3.837 -&gt; 3.1607 (SMALLER ALPHABET)</text>
+<text x="524" y="428" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">FIXED 20M TOKENS / 2,441 STEPS / BATCH 16</text>
+<text x="524" y="452" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">SAME 8 BLOCKS, WIDTH 128, CONTEXT 512</text>
+<text x="480" y="502" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ADAPTED FROM FIGURE 1 OF SENNRICH ET AL. (2016) / 4 LEARNED MERGES SHOWN</text>
+<text x="480" y="528" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PARAMS 14,564,945 -&gt; 3,754,240 / BPB 0.8636 / 55,136 VS 35,963 TOKENS/S</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch13_vocab_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
 
         <nav class="pager" aria-label="Chapter navigation">
 <a class="pager-link prev" href="ch12_shape.html"><span class="dir">Previous</span><span class="ttl">Chapter 12: Width versus depth</span></a>

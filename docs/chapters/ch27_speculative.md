@@ -107,3 +107,35 @@ window has room, and the guarantee is greedy only: above temperature 0
 The lookup is free and works best on repetitive text; the random-weight
 benchmark repeats enough to beat the naive loop, not a guarantee for natural
 text.
+
+## Paper
+
+Leviathan, Kalman and Matias (2023), "Fast Inference from Transformers via
+Speculative Decoding", https://arxiv.org/abs/2211.17192, introduces
+speculative decoding: a cheaper approximation model proposes several tokens,
+the target model scores them in one parallel pass, and a sampling correction
+keeps the output distribution unchanged. It reports 2x-3x speedups on T5-XXL
+with identical outputs, and illustrates accepted, rejected and corrected
+tokens across iterations. Chen et al. (2023), "Accelerating Large Language
+Model Decoding with Speculative Sampling", https://arxiv.org/abs/2302.01318,
+presents speculative
+sampling with a draft model and modified rejection sampling, reporting 2-2.5x
+speedups on 70B-parameter Chinchilla. Saxena (2023), "Prompt Lookup Decoding",
+https://github.com/apoorvumang/prompt-lookup-decoding, replaces the draft model
+with n-gram string matching in the prompt: the training-free drafter used
+here.
+
+**Paper figure:** [open the figure](../diagrams/ch27_speculative_paper.html)
+
+Drawn from the verify step in Leviathan et al. (2023) with the prompt-lookup
+drafter of Saxena (2023), the figure shows the chapter's version of that step:
+a suffix match on the context proposes up to 5 tokens, one target forward runs
+over context plus
+draft, and the loop compares each drafted position's argmax with the proposal.
+Matches are kept, the first mismatch is replaced by the target argmax and ends
+the draft, and a bonus token is appended if every draft token matched. The
+chapter guarantees lossless output for greedy decoding only and falls back to
+plain sampling above temperature 0, unlike the rejection-sampling correction
+in the two papers. Its measured CPU rate is 167.21 tokens/s against 123.68
+tokens/s for the naive loop.
+

@@ -111,3 +111,30 @@ The gain depends on shape and hardware: a fused kernel needs a supported
 dtype and enough work per tile, and at small T overhead can outweigh saved
 memory. The measured 1.76x is for a Tesla T4 at batch 16, context 512, half
 precision.
+
+## Paper
+
+Dao, Fu, Ermon, Rudra and Re (2022), "FlashAttention: Fast and
+Memory-Efficient Exact Attention with IO-Awareness",
+https://arxiv.org/abs/2205.14135, introduced an exact attention algorithm that
+tiles queries, keys and values into blocks loaded into on-chip SRAM, so the
+N x N attention matrix is never materialized in GPU high-bandwidth memory. It
+reports fewer HBM accesses, a 15% end-to-end wall-clock speedup on BERT-large
+at sequence length 512, a 3x speedup on GPT-2 at sequence length 1K, and
+validation curves that match standard attention. Milakov and Gimelshein (2018),
+"Online normalizer calculation for softmax", https://arxiv.org/abs/1805.02867,
+showed how to compute softmax in one pass by carrying a running maximum and
+running sum, and report up to 1.3x speedup for softmax. The PyTorch scaled
+dot-product attention tutorial,
+https://docs.pytorch.org/tutorials/intermediate/scaled_dot_product_attention_tutorial.html,
+documents the `F.scaled_dot_product_attention` interface used here.
+
+**Paper figure:** [open the figure](../diagrams/ch07_sdpa_paper.html)
+
+The figure, adapted from Figure 1 of Dao et al. (2022), shows one iteration of
+the tiled loop: a Q block and a K, V block produce a score tile on chip, online
+softmax updates the running max m and sum l, and the output accumulator is
+rescaled, so the T x T matrix is never stored. That is the mechanism behind the
+single `F.scaled_dot_product_attention` call at lines 65-67 with
+`is_causal=True`; the chapter keeps 14,564,945 parameters and 0.8652 BPB while
+throughput rises from 35,963 to 63,325 tokens/s.

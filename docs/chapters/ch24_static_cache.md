@@ -112,3 +112,32 @@ entries add nothing. Without it, unused zero slots shift every output.
 The buffer is `context_size` slots regardless of generated tokens: the
 benchmark uses 107 of 128. The docstring notes fixed shapes are what CUDA graph
 capture needs later; this chapter captures none.
+
+## Paper
+
+Kwon et al. (2023), "Efficient Memory Management for Large Language Model
+Serving with PagedAttention", https://arxiv.org/abs/2309.06180, shows that KV
+cache memory in serving systems grows and shrinks dynamically and is wasted by
+fragmentation and redundant duplication. The paper introduces PagedAttention,
+which stores KV cache in fixed-size blocks allocated on demand like virtual
+memory pages, and reports that vLLM improves throughput 2-4x over
+FasterTransformer and Orca at the same latency. That work manages many requests
+across a shared memory pool; this chapter applies the fixed-shape idea to one
+sequence.
+
+The Hugging Face Transformers documentation, "Cache strategies",
+https://huggingface.co/docs/transformers/main/en/kv_cache, describes
+`StaticCache` as a fixed-size cache that pre-allocates a maximum length for the
+key-value pairs and supports `torch.compile`, with higher expected memory use
+than the default `DynamicCache`.
+
+**Paper figure:** [open the figure](../diagrams/ch24_static_cache_paper.html)
+
+The figure contrasts chapter 23's per-step `torch.cat` reallocation, which at
+full length copies 1 + 2 + ... + 512 = 131,328 positions per layer for k and
+for v, with one preallocated (B, 8, 512, 16) buffer per layer written at
+`cache_pos` and masked past S; at default shapes that buffer is 4,194,304 bytes
+for k and v across 8 layers in float32. On the shared CPU benchmark the static path moves from
+4.4249 to 4.3152 ms/token (225.99 to 231.74 tokens/s), matching
+`attention_from_cache` and `generate` in
+`smalllm/chapters/ch24_static_cache/model.py`.

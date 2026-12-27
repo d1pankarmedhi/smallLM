@@ -105,3 +105,30 @@ repeat across batches, while a shuffled `DataLoader` visits each of the 2048
 windows once per epoch. The timing compares feeding mechanics, not identical
 sampling. `Batcher` uses its own `torch.Generator` seeded with the run seed, so
 the harness is reproducible.
+
+## Paper
+
+This chapter is a systems measurement, not a result from a research paper. The
+numbers come from `smalllm/chapters/ch20_pipeline/run.py` on CPU and are stored
+in `results/ch20_pipeline_seed1337.json`.
+
+Background references:
+
+- Murray, Simsa, Klimovic and Indyk (2021), "tf.data: A Machine Learning Data
+  Processing Framework", https://arxiv.org/abs/2101.12127. The paper presents
+  tf.data and reports that 20% of jobs in its fleet spent more than a third of
+  their compute time in the input pipeline, arguing that parallelism, caching
+  and static optimization are needed to feed accelerators efficiently.
+- PyTorch documentation, "torch.utils.data",
+  https://docs.pytorch.org/docs/stable/data.html. The page describes
+  `DataLoader` and the `num_workers` process model that the chapter's 0, 2 and
+  4 worker sweep varies.
+
+**Paper figure:** [open the figure](../diagrams/ch20_pipeline_paper.html)
+
+The figure compares materialized windows against the on-the-fly Batcher for
+startup time and memory, then shows batches per second for the Batcher and
+`DataLoader` with 0, 2 and 4 workers. It maps to `materialize_windows`,
+`Batcher.next` and `loader_throughput`: 10.78 s and 1068.2 MB for the old list
+against 0.00 s and 0.3 MB for the Batcher, and 7844.1 batches/s against
+2506.4, 21.6 and 16.1.

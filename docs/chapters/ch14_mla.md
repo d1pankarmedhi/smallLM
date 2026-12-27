@@ -96,3 +96,12 @@ so the rank limit is 64. Full MLA adds decoupled RoPE and per-head ranks to
 recover quality.
 
 Keeping the learned absolute position embeddings isolates the cache change.
+
+## Paper
+
+- DeepSeek-AI (2024), "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model", https://arxiv.org/abs/2405.04434. Introduces Multi-head Latent Attention (MLA), which compresses keys and values into a latent vector `c_KV` to shrink the KV cache during inference, and pairs it with DeepSeekMoE. The paper reports that DeepSeek-V2 reduces the KV cache by 93.3% and boosts maximum generation throughput by 5.76 times compared with DeepSeek 67B, at 236B total and 21B activated parameters. Its full method adds decoupled RoPE and per-head latent ranks; chapter 14 keeps the low-rank path only.
+- Mehta, Dandekar, Dandekar and Panat (2025), "Latent Multi-Head Attention for Small Language Models", https://arxiv.org/abs/2506.09342. Trains 30M-parameter GPT models on 100,000 synthetic stories and reports that MLA with RoPE at half-rank latent dimensions cuts KV-cache memory by 45% with a 0.3% validation-loss increase. The paper also finds RoPE is crucial for MLA at small scale: without it, MLA underperforms vanilla attention by 3-5%, while with it MLA surpasses vanilla by 2%.
+
+The figure below is redrawn after Figure 3 of DeepSeek-AI (2024), simplified to the chapter's teaching form: no decoupled RoPE, no per-head ranks, and learned absolute position embeddings kept from chapter 04. It shows the 128-wide hidden state going through `kv_down` to a 64-number `c_KV` cache and back through `k_up` and `v_up` to per-head keys and values, beside the chapter 04 path that caches 256 numbers per token per layer. At 512 tokens and 8 layers that is 262,144 numbers (1 MB in float32) against 1,048,576 (4 MB); the measured run has 14,499,409 parameters and 0.9136 BPB against the 0.8665 baseline.
+
+**Paper figure:** [open the figure](../diagrams/ch14_mla_paper.html)

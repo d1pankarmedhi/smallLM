@@ -95,3 +95,28 @@ does not isolate rare-token effects.
 The saving is in the vocabulary, not the blocks: blocks cost 197,888 each,
 while the head and its bias cost 6,483,153. The bias is removed so nothing
 per-token remains outside the shared matrix.
+
+## Paper
+
+Press and Wolf (2017), "Using the Output Embedding to Improve Language
+Models", https://arxiv.org/abs/1608.05859, showed that the topmost output weight
+matrix of a language model is itself a usable word embedding and recommended
+tying the input and output matrices. In their Penn Treebank table the small
+model with tying uses 2.65M parameters instead of 4.65M, while validation
+perplexity falls from 120.7 to 117.5 and test perplexity from 114.5 to 112.4;
+the abstract also reports that tying can cut the size of neural translation
+models to less than half without harming performance. Inan, Khosravi and Socher (2017), "Tying Word
+Vectors and Word Classifiers: A Loss Framework for Language Modeling",
+https://arxiv.org/abs/1611.01462, derive the same tying from a loss framework
+and report state-of-the-art Penn Treebank perplexity across several network
+sizes.
+
+**Paper figure:** [open the figure](../diagrams/ch05_tying_paper.html)
+
+The figure shows one shared 50,257 x 128 matrix serving both paths: token ids
+read rows as lookups, hidden states dot against the same rows to score the next
+token, and gradients from the lookup and output paths add into the same rows.
+The chapter code implements this at line 112 with
+`self.lm_head.weight = self.token_embedding.weight`, after dropping the head
+bias at line 107; the parameter count falls from 14,564,945 to 8,081,792 and
+the single measured run scores 0.8571 BPB.

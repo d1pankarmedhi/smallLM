@@ -103,3 +103,33 @@ The end check asks whether every row sampled `eos_id` in the same step. For a
 single row that is ordinary stopping; for a batch it does not track rows
 finished earlier, which chapter 29 adds. The loop re-runs the full window
 every step, without a KV cache.
+
+## Paper
+
+Holtzman et al. (2020), "The Curious Case of Neural Text Degeneration",
+https://arxiv.org/abs/1904.09751, introduced nucleus (top-p) sampling, which
+keeps the smallest token set whose cumulative probability reaches p and
+truncates the unreliable tail. The paper reports that maximization-based
+decoding degenerates into repetition while pure sampling drifts into
+incoherent text; the paper illustrates both failure modes with GPT-2 Large.
+Fan, Lewis and Dauphin (2018), "Hierarchical Neural Story Generation",
+https://arxiv.org/abs/1805.04833, uses top-k sampling from the k = 10 most
+likely candidates, the truncation rule used for the top-k knob here. Keskar et
+al. (2019), "CTRL: A Conditional Transformer Language Model for Controllable
+Generation", https://arxiv.org/abs/1909.05858, introduces penalized sampling
+that discounts the scores of previously generated tokens, the repetition
+penalty applied before decoding. Hinton, Vinyals and Dean (2015), "Distilling
+the Knowledge in a Neural Network", https://arxiv.org/abs/1503.02531, raises
+the softmax temperature to soften a teacher distribution, the same temperature
+scaling used in `filter_logits`.
+
+**Paper figure:** [open the figure](../diagrams/ch26_sampling_paper.html)
+
+Drawn from the nucleus and top-k methods in Holtzman et al. (2020) and Fan et
+al. (2018), the figure shows the order implemented by `generate` and
+`filter_logits`: repetition penalty, temperature division, top-k and top-p
+truncation with renormalization, then one multinomial draw. Its worked example starts from
+sorted probabilities 0.50, 0.30, 0.15 and 0.05: top-p 0.90 keeps the first
+three and renormalizes them by 0.95, while temperature 0.0 takes argmax before
+the filtering.
+

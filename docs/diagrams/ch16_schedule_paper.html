@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scaled residual init and the learning-rate schedule - Method - Chapter 16</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1040px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .caption {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Method - Chapter 16</p>
+    <h1>Scaled residual init and the learning-rate schedule</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch16-schedule-paper-title ch16-schedule-paper-desc">
+        <title id="ch16-schedule-paper-title">Scaled residual init and the learning-rate schedule</title>
+        <desc id="ch16-schedule-paper-desc">Left: the two residual projections in each of eight blocks start at std 0.005 instead of 0.02. Right: cosine and warmup-stable-decay learning-rate curves over this chapter's 2,441 steps, both starting with a 150-step warmup to 1e-3 and ending at 1e-4.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="40" y="88" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.08em">METHOD: RADFORD ET AL. (2019); HU ET AL. (2024); LOSHCHILOV AND HUTTER (2017)</text>
+<rect x="40" y="104" width="392" height="388" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="48" y="108" width="124" height="12" rx="2" fill="#f5f5f5"/><text x="110" y="117" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SCALED RESIDUAL INIT</text>
+<rect x="456" y="104" width="464" height="388" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="464" y="108" width="148" height="12" rx="2" fill="#f5f5f5"/><text x="538" y="117" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">LR SCHEDULE, 2,441 STEPS</text>
+<path d="M 216,196 L 248,196" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 324,232 L 324,304" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 248,340 L 216,340" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="332" y="262" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="354" y="271" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">X 0.25</text>
+<rect x="64" y="160" width="152" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="160" width="152" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="72" y="166" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="86" y="175" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ALL</text>
+<text x="140" y="200" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Linear init</text>
+<text x="140" y="216" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">std 0.02</text>
+<rect x="248" y="160" width="152" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="160" width="152" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="256" y="166" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="276" y="175" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">16 MAT</text>
+<text x="324" y="200" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Residual out</text>
+<text x="324" y="216" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">out_proj, mlp 2</text>
+<rect x="248" y="304" width="152" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="304" width="152" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="256" y="310" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="274" y="319" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">x0.25</text>
+<text x="324" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scaled out</text>
+<text x="324" y="360" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">std 0.005</text>
+<rect x="64" y="304" width="152" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="304" width="152" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="72" y="310" width="40" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="92" y="319" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 0</text>
+<text x="140" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Residual stream</text>
+<text x="140" y="360" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16 writes, 4x smaller</text>
+<text x="64" y="260" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Other weights stay at std 0.02</text>
+<text x="64" y="416" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">resid_scale = 1 / sqrt(2 * 8) = 0.25</text>
+<text x="64" y="446" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">VAL BPB 0.8465 / 14,564,945 PARAMS / 558.2 s</text>
+<line x1="512" y1="160" x2="512" y2="416" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<line x1="512" y1="416" x2="888" y2="416" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<line x1="535.1" y1="160" x2="535.1" y2="416" stroke="rgba(45,49,66,0.18)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="812.7" y1="160" x2="812.7" y2="416" stroke="rgba(45,49,66,0.18)" stroke-width="1" stroke-dasharray="3,3"/>
+<polyline points="512.0,416.0 535.1,160.0" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="535.1,160.0 535.1,160.0 544.5,160.4 553.9,161.8 563.3,164.0 572.7,167.1 582.1,171.0 591.5,175.8 600.9,181.3 610.3,187.6 619.7,194.6 629.1,202.2 638.5,210.5 647.9,219.2 657.3,228.5 666.7,238.2 676.0,248.2 685.4,258.5 694.8,269.0 704.2,279.7 713.6,290.4 723.0,301.1 732.4,311.6 741.8,322.1 751.2,332.3 760.6,342.1 770.0,351.6 779.4,360.7 788.8,369.2 798.2,377.2 807.6,384.6 817.0,391.3 826.4,397.2 835.8,402.4 845.2,406.8 854.6,410.4 864.0,413.1 873.4,414.9 882.8,415.9 888.0,416.0" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-linejoin="round"/>
+<polyline points="535.1,160.0 812.7,160.0 888.0,416.0" fill="none" stroke="#bf4520" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="535.1" cy="160.0" r="3" fill="#bf4520"/>
+<circle cx="812.7" cy="160.0" r="3" fill="#bf4520"/>
+<circle cx="888.0" cy="416.0" r="3" fill="#bf4520"/>
+<text x="512" y="434" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<text x="535.1052847193773" y="434" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">150</text>
+<text x="812.67677181483" y="434" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1,952</text>
+<text x="888" y="434" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2,441</text>
+<text x="504" y="164" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1e-3</text>
+<text x="504" y="420" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1e-4</text>
+<text x="504" y="140" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">LR</text>
+<text x="700" y="452" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">STEP</text>
+<text x="674" y="180" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STABLE</text>
+<text x="850" y="212" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DECAY</text>
+<text x="472" y="474" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Cosine and WSD share the 150-step warmup; both end at 1e-4.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Init input</text>
+<rect x="244" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="282" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Residual layer</text>
+<rect x="393" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="431" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Scaled out</text>
+<rect x="521" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="559" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Step 0 state</text>
+<line x1="659" y1="542" x2="687" y2="542" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="697" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Cosine lr</text>
+<line x1="781" y1="542" x2="809" y2="542" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<text x="819" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">WSD lr</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

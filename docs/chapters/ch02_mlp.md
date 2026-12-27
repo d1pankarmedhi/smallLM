@@ -96,3 +96,21 @@ of cost.
 Padding is not masked. Positions near the start of a sequence see 63 pad
 tokens, using id 50256, also the GPT-2 end-of-text token. The model has to
 learn that pads carry no history. Chapter 03 needs no padding.
+
+## Paper
+
+Bengio, Ducharme, Vincent and Janvin (2003), "A Neural Probabilistic Language
+Model", JMLR 3, 1137-1155, https://jmlr.org/papers/v3/bengio03a.html. The paper
+learns a distributed feature vector for each word in a shared lookup matrix
+`C`, concatenates the context words' vectors, and passes them through a
+neural network to a softmax over the vocabulary. That is the design of this
+chapter: learned embeddings let similar tokens share statistics, and the
+network scores the whole window at once.
+
+**Paper figure:** [open the figure](../diagrams/ch02_mlp_paper.html)
+
+The figure redraws Figure 1 of Bengio et al. (2003) with the chapter's
+numbers: a 64-token window, a shared 50,257 x 64 table, a 4,096-value
+concatenation, a 208-unit hidden layer, and a 50,257-way softmax, totaling
+14,572,337 parameters. The paper draws a tanh hidden layer; this chapter's
+`fc1` uses ReLU, and no BPB row is measured yet.

@@ -108,3 +108,39 @@ orthogonalized update with stronger decay.
 The cost is compute, not memory: peak memory is 6,982.3 MB against 6,987.6 MB.
 `muon_lr = 0.02` is 20x the AdamW lr because orthogonalizing removes gradient
 magnitude. Muon and the modern stack have no combined row.
+
+## Paper
+
+Jordan (2024), "Muon: An optimizer for hidden layers in neural networks",
+https://kellerjordan.github.io/posts/muon/ (published December 8, 2024).
+Defines Muon as SGD-momentum on 2-D hidden matrices with the update
+orthogonalized by five Newton-Schulz iterations, and says scalar and vector
+parameters plus the input and output layers should stay on a standard method
+such as AdamW. The writeup reports speed records on NanoGPT and CIFAR-10
+speedrunning and a 1.5B-parameter comparison against AdamW; it gives no measured
+result for this 14.6M model, so the 0.7679 BPB is this chapter's own row.
+
+Liu et al. (2025), "Muon is Scalable for LLM Training",
+https://arxiv.org/abs/2502.16982. Adds weight decay to Muon and rescales each
+matrix update by `sqrt(max(A, B))` to keep update RMS consistent across shapes,
+noting that Jordan's original `sqrt(max(1, A / B))` is equivalent up to a
+global scale. Scaling-law experiments report about 2x computational efficiency
+over AdamW in compute-optimal training. `newton_schulz` and the
+`scale = max(1, rows / cols) ** 0.5` line follow these two sources.
+
+Bernstein and Newhouse (2024), "Modular Duality in Deep Learning",
+https://arxiv.org/abs/2410.21265. Gives a duality-map theory for training
+algorithms and derives GPU-friendly rectangular Newton-Schulz iterations for
+Linear and Conv2D layers; the Muon writeup cites it among the sources for the
+Newton-Schulz step.
+
+**Paper figure:** [open the figure](../diagrams/ch17_muon_paper.html)
+
+The top row is the pipeline in `MuonAdamW.step`: momentum
+`buf = 0.95 * buf + G`, the Nesterov mix `G + 0.95 * buf`, five Newton-Schulz
+steps that drive the singular values to 1, the rectangular scale
+`sqrt(max(1, rows / cols))`, and a step at `muon_lr = 0.02`. The bars on the
+lower left sketch what orthogonalization does to the singular spectrum, and the
+lower right splits the 14,564,945 parameters into the Muon group (48 matrices,
+1,572,864 params) and the AdamW group (embedding, head, and 1-D); the measured
+run reaches 0.7679 BPB in 653.1 s at 30,617.5 tokens/s.

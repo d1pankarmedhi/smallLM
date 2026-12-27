@@ -74,10 +74,31 @@ def extract_svg(chapter_id):
     m = re.search(r"<svg\b.*?</svg>", raw, re.DOTALL)
     if not m:
         raise RuntimeError(f"no svg in docs/diagrams/{chapter_id}.html")
-    return m.group(0)
+    svg = m.group(0)
+    # Two figures share a chapter page, so give each arrow marker a unique id.
+    for marker in ("arrow", "arrow-accent", "arrow-link"):
+        svg = svg.replace(f'id="{marker}"', f'id="{marker}-{chapter_id}"')
+        svg = svg.replace(f"url(#{marker})", f"url(#{marker}-{chapter_id})")
+    return svg
+
+
+BARE_URL = re.compile(r'(?<![\w/"\'=(])https?://[^\s<>"]+')
+
+
+def _autolink(match):
+    url = match.group(0)
+    trail = ""
+    while url and url[-1] in ".,;:":
+        trail = url[-1] + trail
+        url = url[:-1]
+    while url.endswith(")") and url.count(")") > url.count("("):
+        trail = ")" + trail
+        url = url[:-1]
+    return f"<{url}>{trail}"
 
 
 def render_markdown(md_text):
+    md_text = BARE_URL.sub(_autolink, md_text)
     html_text = markdown.markdown(
         md_text,
         extensions=["tables", "fenced_code", "sane_lists"],
@@ -105,6 +126,7 @@ def load_chapters():
         title = chapter_title_from_h1(h1)
         body_lines = []
         skip_blank = False
+        paper_id = None
         for line in lines:
             if line.startswith("# "):
                 continue
@@ -115,13 +137,30 @@ def load_chapters():
                 skip_blank = False
                 continue
             skip_blank = False
+            m = re.match(
+                r"^\*\*Paper figure:\*\*\s*\[open the figure\]\(\.\./diagrams/([a-z0-9_]+)\.html\)\s*$",
+                line,
+            )
+            if m:
+                paper_id = m.group(1)
+                body_lines.append("@@PAPER_FIGURE@@")
+                continue
             body_lines.append(line)
         body_md = "\n".join(body_lines).strip() + "\n"
+        if "@@PAPER_FIGURE@@" in body_md:
+            before_md, after_md = body_md.split("@@PAPER_FIGURE@@", 1)
+            before_html = render_markdown(before_md.strip() + "\n")
+            after_html = render_markdown(after_md.strip() + "\n") if after_md.strip() else ""
+        else:
+            before_html = render_markdown(body_md)
+            after_html = ""
         chapters.append(
             {
                 **entry,
                 "title": title,
-                "body_html": render_markdown(body_md),
+                "body_html": before_html,
+                "body_after_html": after_html,
+                "paper_id": paper_id,
                 "result": load_result(RESULTS, entry["id"]),
             }
         )
@@ -205,6 +244,23 @@ def chapter_page(ch, index, chapters, css_href="../assets/book.css"):
     pager = "\n".join(pager_parts)
 
     svg = extract_svg(ch["id"])
+    if ch["paper_id"]:
+        paper_svg = extract_svg(ch["paper_id"])
+        paper_figure = f'''<figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter {esc(ch["num"])}, scroll horizontally if needed" tabindex="0">
+{paper_svg}
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/{ch["paper_id"]}.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>'''
+    else:
+        paper_figure = ""
+    after_block = ""
+    if ch["body_after_html"]:
+        after_block = f'''        <div class="prose">
+{ch["body_after_html"]}
+        </div>
+
+'''
     nav = nav_html(chapters, ch["id"], "")
     main = f"""  <div class="layout">
     <aside class="sidebar">
@@ -240,7 +296,9 @@ def chapter_page(ch, index, chapters, css_href="../assets/book.css"):
 {ch["body_html"]}
         </div>
 
-        {pager}
+        {paper_figure}
+
+{after_block}        {pager}
       </main>
       {footer_html("../")}
     </div>
@@ -477,9 +535,10 @@ def index_page(chapters, css_href="assets/book.css"):
           This is where the strategy is spelled out rather than named.</p>
         </div>
         <div>
-          <h3>Result and what to notice</h3>
-          <p>The measured table, the command that produced it, and the pitfalls to watch. A row with
-          no measurement says so instead of guessing.</p>
+          <h3>Result, paper and what to notice</h3>
+          <p>The measured table, the command that produced it, the pitfalls to watch, and the paper
+          behind the idea with a redrawn mechanism figure. A row with no measurement says so instead
+          of guessing.</p>
         </div>
       </div>
     </section>

@@ -111,3 +111,29 @@ In larger models, repeating data is normal when new text runs out; this is a
 miniature warning that repeat counts raise confidence in seen pairs without
 adding contexts. The docstring notes the transformer version: truncate the
 corpus, make 2x and 4x copies, and run the shared harness once per file.
+
+## Paper
+
+Kaplan et al. (2020), "Scaling Laws for Neural Language Models",
+https://arxiv.org/abs/2001.08361, fit power laws for cross-entropy loss against
+model size, dataset size and compute, and report that width and depth matter
+little within a wide range while larger models are more sample-efficient.
+Hoffmann et al. (2022), "Training Compute-Optimal Large Language Models",
+https://arxiv.org/abs/2203.15556, train over 400 models from 70 million to 16
+billion parameters and conclude that model size and training tokens should be
+scaled equally; their Chinchilla model uses 70B parameters and 4x more data
+than Gopher. Muennighoff et al. (2023), "Scaling Data-Constrained Language
+Models", https://arxiv.org/abs/2305.16264, report that under a fixed compute
+budget, training with up to 4 epochs of repeated data gives negligible loss
+change compared with unique data, while further repetition eventually reduces
+the value of extra compute to zero.
+
+**Paper figure:** [open the figure](../diagrams/ch21_data_paper.html)
+
+Muennighoff et al. (2023) plot loss on repeated data in Figure 1; this figure
+applies the same loss-versus-effective-epochs view to the chapter's two
+counting models, using the values in the Result table and
+`results/ch21_data_seed1337.json`. The unique-data curve falls from 1.8038 to 1.4783
+bigram BPB, the 2x and 4x copies of the same 500,000 tokens rise to 1.5011 and
+1.5252 in the shaded region, and the rows come from `run_row` in
+`smalllm/chapters/ch21_data/run.py`.

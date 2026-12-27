@@ -110,3 +110,32 @@ The loop has no KV cache and no padding. Every step recomputes the full window
 for every row, and rows need the same prompt length.
 Pairing batching with the chapter 23 cache is where serving gets most of its
 tokens per second.
+
+## Paper
+
+Yu et al. (2022), "Orca: A Distributed Serving System for Transformer-Based
+Generative Models", OSDI 2022,
+https://www.usenix.org/conference/osdi22/presentation/yu, introduces
+iteration-level scheduling: the scheduler chooses which requests run in each
+iteration, so finished requests leave the batch and new requests can join
+without waiting for the whole batch. The paper illustrates the extra
+computation imposed when a batch keeps running requests that finished earlier.
+Kwon et al. (2023), "Efficient Memory Management for Large Language Model
+Serving with PagedAttention", https://arxiv.org/abs/2309.06180, studies
+batching and KV cache memory in LLM serving, notes that fragmentation and
+redundant duplication limit batch size, and reports 2-4x throughput gains from
+vLLM over prior systems. This chapter keeps a fixed batch tensor instead of
+removing a finished row: the finished mask overwrites that row's token with
+eos_id so the tensor is never re-padded and shapes stay static. The benchmark
+in `results/inference_bench.json` runs batch size 1 only (5.9779 ms per token,
+167.28 tokens/s), so it does not measure a B > 1 throughput gain.
+
+**Paper figure:** [open the figure](../diagrams/ch29_batching_paper.html)
+
+Drawn from the iteration-level scheduling method in Yu et al. (2022), the
+figure shows a batch of four rows at step 5, where row 2 emits EOS, and at
+step 6, where the finished mask overwrites that row's token with eos_id while
+rows 0, 1 and 3 keep sampling. It maps to the `finished` vector in `generate`:
+every row advances through one shared forward pass, no row is re-padded, and
+batched greedy output equals per-row generation.
+

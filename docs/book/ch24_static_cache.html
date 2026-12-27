@@ -114,16 +114,16 @@
         <title id="ch24-static-cache-title">Static preallocated cache</title>
         <desc id="ch24-static-cache-desc">One fixed KV buffer per layer is allocated once and written in place at the current position, then the valid prefix is read and the unused tail is masked before attention, so no torch.cat runs and the tokens match chapter 23.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch24_static_cache" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch24_static_cache" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch24_static_cache" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="160" height="12" rx="2" fill="#f5f5f5"/><text x="116" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STATIC CACHE, NO TORCH.CAT</text>
-<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache)"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
 <rect x="52" y="258" width="36" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
@@ -283,6 +283,123 @@ entries add nothing. Without it, unused zero slots shift every output.</p>
 <p>The buffer is <code>context_size</code> slots regardless of generated tokens: the
 benchmark uses 107 of 128. The docstring notes fixed shapes are what CUDA graph
 capture needs later; this chapter captures none.</p>
+<h2>Paper</h2>
+<p>Kwon et al. (2023), "Efficient Memory Management for Large Language Model
+Serving with PagedAttention", <a href="https://arxiv.org/abs/2309.06180">https://arxiv.org/abs/2309.06180</a>, shows that KV
+cache memory in serving systems grows and shrinks dynamically and is wasted by
+fragmentation and redundant duplication. The paper introduces PagedAttention,
+which stores KV cache in fixed-size blocks allocated on demand like virtual
+memory pages, and reports that vLLM improves throughput 2-4x over
+FasterTransformer and Orca at the same latency. That work manages many requests
+across a shared memory pool; this chapter applies the fixed-shape idea to one
+sequence.</p>
+<p>The Hugging Face Transformers documentation, "Cache strategies",
+<a href="https://huggingface.co/docs/transformers/main/en/kv_cache">https://huggingface.co/docs/transformers/main/en/kv_cache</a>, describes
+<code>StaticCache</code> as a fixed-size cache that pre-allocates a maximum length for the
+key-value pairs and supports <code>torch.compile</code>, with higher expected memory use
+than the default <code>DynamicCache</code>.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 24, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch24-static-cache-paper-title ch24-static-cache-paper-desc">
+        <title id="ch24-static-cache-paper-title">Dynamic cache growth vs a static preallocated cache</title>
+        <desc id="ch24-static-cache-paper-desc">Two cache layouts: chapter 23 reallocates and copies the whole history with torch.cat at every step, while chapter 24 allocates one fixed (B,8,512,16) buffer per layer, writes at a cursor, masks slots past the valid length to -inf, and reaches 231.74 tokens per second against 225.99 on the same CPU benchmark.</desc>
+        <defs>
+          <marker id="arrow-ch24_static_cache_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch24_static_cache_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch24_static_cache_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="88" width="904" height="172" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="92" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="140" y="101" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DYNAMIC CACHE: TORCH.CAT EVERY STEP</text>
+<rect x="28" y="276" width="904" height="220" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="280" width="252" height="12" rx="2" fill="#f5f5f5"/><text x="162" y="289" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">STATIC CACHE: ALLOCATE ONCE, WRITE IN PLACE</text>
+<path d="M 312,156 L 360,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 600,156 L 648,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 200,348 L 232,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 376,348 L 408,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 552,348 L 584,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 728,348 L 760,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<path d="M 832,384 L 832,416 Q 832,424 824,424 L 488,424 Q 480,424 480,416 L 480,384" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<rect x="628" y="404" width="56" height="12" rx="2" fill="#f5f5f5"/><text x="656" y="413" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NEXT STEP</text>
+<rect x="72" y="120" width="240" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="72" y="120" width="240" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="80" y="126" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="96" y="135" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CH23</text>
+<text x="192" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Cache S slots</text>
+<text x="192" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">shape (B,H,S,D)</text>
+<rect x="360" y="120" width="240" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="360" y="120" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="368" y="126" width="56" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="396" y="135" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EVERY STEP</text>
+<text x="480" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">torch.cat</text>
+<text x="480" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">alloc S+1, copy S</text>
+<rect x="648" y="120" width="240" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="648" y="120" width="240" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="656" y="126" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="672" y="135" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">COPY</text>
+<text x="768" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">New cache</text>
+<text x="768" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">shape (B,H,S+1,D)</text>
+<rect x="56" y="312" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="56" y="312" width="144" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="64" y="318" width="36" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="82" y="327" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ALLOC</text>
+<text x="128" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Allocate once</text>
+<text x="128" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(B,8,512,16)</text>
+<rect x="232" y="312" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="232" y="312" width="144" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="240" y="318" width="40" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="260" y="327" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BUFFER</text>
+<text x="304" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fixed buffer</text>
+<text x="304" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">same shape each step</text>
+<rect x="408" y="312" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="408" y="312" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="416" y="318" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="436" y="327" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CURSOR</text>
+<text x="480" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Write at pos</text>
+<text x="480" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">k, v slice store</text>
+<rect x="584" y="312" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="312" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="318" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="608" y="327" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MASK</text>
+<text x="656" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mask past S</text>
+<text x="656" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">unused = -inf</text>
+<rect x="760" y="312" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="760" y="312" width="144" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="768" y="318" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="782" y="327" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="832" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attention</text>
+<text x="832" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">reads full buffer</text>
+<text x="56" y="220" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Each step: torch.cat past and new, allocate (B,H,S+1,D), copy S past entries.</text>
+<text x="56" y="240" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Over 512 steps: 1 + 2 + ... + 512 = 131,328 positions per layer, each for k and v; shapes change.</text>
+<text x="56" y="452" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Per step: write k, v at cache_pos, mask slots past S to -inf, attend over the buffer.</text>
+<text x="56" y="474" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Fixed shapes suit CUDA graph capture; 4.4249 -&gt; 4.3152 ms/token, 225.99 -&gt; 231.74 tokens/s.</text>
+<text x="40" y="508" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Method: HF Transformers cache guide; Kwon et al. (2023). CPU, 2 layers, 4 heads, 128 slots.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Existing cache / alloc</text>
+<rect x="308" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="346" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Data movement</text>
+<rect x="452" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="490" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Fixed buffer (focal)</text>
+<rect x="634" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="672" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Attention output</text>
+<line x1="794" y1="542" x2="822" y2="542" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-ch24_static_cache_paper)"/>
+<text x="832" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Decode loop</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch24_static_cache_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>The figure contrasts chapter 23's per-step <code>torch.cat</code> reallocation, which at
+full length copies 1 + 2 + ... + 512 = 131,328 positions per layer for k and
+for v, with one preallocated (B, 8, 512, 16) buffer per layer written at
+<code>cache_pos</code> and masked past S; at default shapes that buffer is 4,194,304 bytes
+for k and v across 8 layers in float32. On the shared CPU benchmark the static path moves from
+4.4249 to 4.3152 ms/token (225.99 to 231.74 tokens/s), matching
+<code>attention_from_cache</code> and <code>generate</code> in
+<code>smalllm/chapters/ch24_static_cache/model.py</code>.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

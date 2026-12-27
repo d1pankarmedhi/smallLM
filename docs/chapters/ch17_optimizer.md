@@ -102,3 +102,29 @@ tokens.
 
 `muon_lr = 0.02` sits in the model Config because one object drives the
 harness; it matters only when `--set optimizer=muon` is passed.
+
+## Paper
+
+Loshchilov and Hutter (2019), "Decoupled Weight Decay Regularization",
+https://arxiv.org/abs/1711.05101. The paper shows that L2 regularization and
+weight decay are not equivalent for adaptive optimizers such as Adam, and
+decouples the decay from the loss-gradient update. Algorithm 2 gives the
+combined Adam and AdamW update, with line 12 applying
+`-eta_t * lambda * theta_{t-1}` separately from the adaptive step. Its
+experiments report that decoupled weight decay improves Adam's generalization
+on image classification and separates the best weight decay from the learning
+rate.
+
+The chapter's fix is a parameter-group change, not a new optimizer:
+`build_optimizer` gives `torch.optim.AdamW` weight decay 0.1 on 2-D tensors
+(`p.ndim >= 2`, 14,504,192 params) and 0.0 on 1-D tensors (60,753 params), with
+betas (0.9, 0.95) and eps 1e-9.
+
+**Paper figure:** [open the figure](../diagrams/ch17_optimizer_paper.html)
+
+The diagram redraws Algorithm 2 of Loshchilov and Hutter (2019) as a block
+path: gradient `g` feeds running moments `m` and `v` (0.9 and 0.95), bias
+correction, and the adaptive step `lr * m_hat / (sqrt(v_hat) + eps)`, while a
+separate decay branch applies `lr * wd * theta` at 0.1 to 2-D matrices and 0.0
+to 1-D parameters. That split is the whole change, and the measured row reaches
+0.8621 BPB at 14,564,945 parameters.

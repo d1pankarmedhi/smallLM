@@ -108,3 +108,35 @@ Autocast is on for every CUDA chapter, so the difference from chapter 04 is
 the fused qkv plus `fused_adamw`. `torch.compile` stays opt-in because the
 docstring says it runs with `--set compile=True` on Linux/CUDA and may need
 Triton on Windows. Larger models use the same mixed precision and checkpointing.
+
+## Paper
+
+No single paper covers all of chapter 18; the chapter combines three
+implementation techniques and measures their effect on the same 14.6M model.
+
+- Micikevicius et al. (2018), "Mixed Precision Training",
+  https://arxiv.org/abs/1710.03740. Stores weights, activations, and gradients in
+  IEEE half precision, keeps a single-precision master copy of the weights that
+  accumulates updates, and scales the loss to avoid underflow in half-precision
+  gradients. Figure 1 shows the mixed-precision training iteration for a layer;
+  the paper reports roughly halved training memory and no loss in accuracy on
+  models exceeding 100 million parameters.
+- Chen, Xu, Zhang and Guestrin (2016), "Training Deep Nets with Sublinear Memory
+  Cost", https://arxiv.org/abs/1604.06174. Recomputes forward activations during
+  backward so an n-layer network trains in O(sqrt(n)) memory at the cost of one
+  extra forward pass per minibatch; reports reducing a 1,000-layer ResNet from
+  48 GB to 7 GB with about 30 percent additional running time.
+- Ansel et al. (2024), "PyTorch 2: Faster Machine Learning Through Dynamic
+  Python Bytecode Transformation and Graph Compilation", ASPLOS 2024,
+  https://doi.org/10.1145/3620665.3640366. Describes `torch.compile`, the
+  graph-compilation path this chapter leaves opt-in behind `--set compile=True`.
+
+**Paper figure:** [open the figure](../diagrams/ch18_precision_paper.html)
+
+The forward row maps to `CausalSelfAttention`: one `c_attn` weight of shape
+(384, 128) turns the hidden state into 384 channels that `.split(C, dim=-1)`
+divides into q, k, and v under float16 autocast (on CUDA). The backward row
+shows a checkpointed block being recomputed (dashed arrow), the scaled loss
+being unscaled and clipped, and fused AdamW updating float32 master weights;
+the measured row is 0.8659 BPB against chapter 04's 0.8665 +- 0.0008, at 544.5 s
+and 36,726.5 tokens/s.

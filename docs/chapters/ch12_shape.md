@@ -103,3 +103,12 @@ table isolates its effect. Two config values, `n_embd` and `n_layer`, move
 while the logic and training pipeline stay fixed. The result is one seed on
 one corpus (TinyStories); "depth always beats width" would need a sweep of
 shapes and scales.
+
+## Paper
+
+- Liu et al. (2024), "MobileLLM: Optimizing Sub-billion Parameter Language Models for On-Device Use Cases", https://arxiv.org/abs/2402.14905. Studies sub-billion-parameter language models and reports that deep and thin architectures, with embedding sharing and grouped-query attention, give a 2.7%/4.3% accuracy gain over prior 125M/350M models. Its Figure 4 reports that deeper and thinner models generally outperform wider and shallower counterparts at comparable sizes.
+- Kaplan et al. (2020), "Scaling Laws for Neural Language Models", https://arxiv.org/abs/2001.08361. Finds power-law scaling of loss with parameters, data and compute, and reports that other architectural details such as width or depth have minimal effects within a wide range, which sets the large-scale prior against the depth result measured here.
+
+The figure below is drawn from the deep-and-thin comparison in MobileLLM Figure 4 and from this chapter's two measured shapes, not from a redrawn paper panel. The layer stacks show 8 blocks of width 128 at 197,888 weights per block against 43 blocks of width 96 at 111,552 weights per block, for 14,564,945 and 14,545,681 parameters. The measured result is 0.8112 BPB at 9,822 tokens/s and 2036 s for the deep-thin shape against 0.8665 BPB at 35,963 tokens/s and 556 s for the wide baseline; it is one seed at one budget, not a width-depth sweep.
+
+**Paper figure:** [open the figure](../diagrams/ch12_shape_paper.html)

@@ -114,16 +114,16 @@
         <title id="ch00_metric-title">From corpus to bits per byte</title>
         <desc id="ch00_metric-desc">The chapter 00 metric chain: corpus text becomes 50,257 BPE tokens, splits into 5.26M train and 0.28M validation tokens, is scored by cross entropy in nats, and converts to bits per byte, with uniform 3.837 and unigram 2.08 baselines.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch00_metric" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch00_metric" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch00_metric" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="192" height="12" rx="2" fill="#f5f5f5"/><text x="132" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">METRIC CHAIN: FROM CORPUS TO BPB</text>
-<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric)"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
 <rect x="52" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
@@ -272,6 +272,107 @@ so both fit one scale.</p>
 single ids. That changes the divisor converting per-token loss to per-byte
 loss, not the BPB comparison itself. The validation slice is contiguous, so
 it tests the tail of the corpus.</p>
+<h2>Paper</h2>
+<p>Shannon (1948), "A Mathematical Theory of Communication", Bell System
+Technical Journal 27(3), 379-423,
+<a href="https://doi.org/10.1002/j.1538-7305.1948.tb01338.x">https://doi.org/10.1002/j.1538-7305.1948.tb01338.x</a>. The paper defines entropy
+and cross-entropy as expected code length in bits for a message encoded under
+a probability model. Bits per byte is that idea applied to one token at a
+time: <code>-log2 p</code> is the number of bits the model spends on the true token.</p>
+<p>Sennrich, Haddow and Birch (2016), "Neural Machine Translation of Rare Words
+with Subword Units", <a href="https://arxiv.org/abs/1508.07909">https://arxiv.org/abs/1508.07909</a>, introduced byte-pair
+encoding as a subword vocabulary for translation; Radford et al. (2019),
+"Language Models are Unsupervised Multitask Learners",
+<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf</a>,
+released GPT-2 with a 50,257-token byte-level BPE vocabulary. That vocabulary
+fixes the 50,257 ids and the 4.0701 bytes per token this chapter scores.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 00, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch00_metric_paper-title ch00_metric_paper-desc">
+        <title id="ch00_metric_paper-title">From probabilities to bits per byte</title>
+        <desc id="ch00_metric_paper-desc">The chapter 00 metric mechanism: the model's probability for the true token becomes a -log2 p bit score, averaged over tokens and divided by 4.0701 bytes per token, with uniform 3.837 and unigram 2.0799 BPB baselines on the same scale.</desc>
+        <defs>
+          <marker id="arrow-ch00_metric_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch00_metric_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch00_metric_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="92" width="904" height="124" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="96" width="196" height="12" rx="2" fill="#f5f5f5"/><text x="134" y="105" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FROM PROBABILITY TO BITS PER BYTE</text>
+<path d="M 200,156 L 232,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<path d="M 376,156 L 408,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<path d="M 552,156 L 584,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<path d="M 728,156 L 760,156" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<path d="M 296,288 L 296,248 Q 296,240 304,240 L 792,240 Q 800,240 800,232 L 800,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<path d="M 664,288 L 664,264 Q 664,256 672,256 L 856,256 Q 864,256 864,248 L 864,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch00_metric_paper)"/>
+<rect x="508" y="220" width="64" height="12" rx="2" fill="#f5f5f5"/><text x="540" y="229" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAME SCALE</text>
+<rect x="56" y="120" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="56" y="120" width="144" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="64" y="126" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="80" y="135" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DIST</text>
+<text x="128" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Next-token dist</text>
+<text x="128" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">p over 50,257</text>
+<rect x="232" y="120" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="232" y="120" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="240" y="126" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="256" y="135" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PICK</text>
+<text x="304" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">True token</text>
+<text x="304" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">probability p</text>
+<rect x="408" y="120" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="408" y="120" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="416" y="126" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="432" y="135" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BITS</text>
+<text x="480" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Log score</text>
+<text x="480" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">-log2 p bits</text>
+<rect x="584" y="120" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="120" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="126" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="608" y="135" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MEAN</text>
+<text x="656" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Average tokens</text>
+<text x="656" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">bits per token</text>
+<rect x="760" y="120" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="760" y="120" width="144" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="768" y="126" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="782" y="135" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BPB</text>
+<text x="832" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Bits per byte</text>
+<text x="832" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/ 4.0701 bytes</text>
+<rect x="136" y="288" width="320" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="136" y="288" width="320" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="144" y="294" width="44" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="166" y="303" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UNIFORM</text>
+<text x="296" y="328" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Uniform baseline</text>
+<text x="296" y="344" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">15.62 bits / token = 3.837 BPB</text>
+<rect x="504" y="288" width="320" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="288" width="320" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="512" y="294" width="44" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="534" y="303" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UNIGRAM</text>
+<text x="664" y="328" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Unigram baseline</text>
+<text x="664" y="344" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5.868 nats / token = 2.0799 BPB</text>
+<text x="136" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Uniform: ln(50,257) / ln 2 = 15.62 bits per token -&gt; 3.837 BPB</text>
+<text x="136" y="424" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Unigram: Laplace counts -&gt; 5.868 nats per token -&gt; 2.0799 BPB</text>
+<text x="136" y="444" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Validation slice: 276,632 tokens, 1,125,927 bytes, 4.0701 bytes per token</text>
+<text x="40" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">METHOD: SHANNON (1948), CROSS-ENTROPY AS EXPECTED CODE LENGTH IN BITS</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Model output</text>
+<rect x="254" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Metric step</text>
+<rect x="387" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="425" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The BPB conversion</text>
+<rect x="558" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="596" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Context-free baseline</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch00_metric_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>The figure follows one prediction from distribution to score: the model's
+probability for the true token gives <code>-log2 p</code> bits, the mean over tokens is
+divided by 4.0701 bytes per token, and the chapter's uniform 3.837 and
+unigram 2.0799 baselines sit on the same scale.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

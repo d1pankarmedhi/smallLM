@@ -108,3 +108,40 @@ it is close to neutral.
 GQA and RoPE share tensors: RoPE rotates `q` (8 heads) and `k` (2 heads) with
 the same angles, then `k` is repeated 4 times before attention. The KV cache
 is 4x smaller, and the learned position table is gone.
+
+## Paper
+
+Touvron et al. (2023), "LLaMA: Open and Efficient Foundation Language
+Models", https://arxiv.org/abs/2302.13971. LLaMA uses pre-normalization with
+RMSNorm, SwiGLU activations, and rotary position embeddings (RoPE), the
+architecture this chapter scales down to 8 blocks of width 128. Llama 2
+(Touvron et al. 2023, https://arxiv.org/abs/2307.09288) adds grouped-query
+attention to the larger models.
+
+The six single-change pieces come from these papers:
+
+- Press and Wolf (2017), "Using the Output Embedding to Improve Language
+  Models", https://arxiv.org/abs/1608.05859: tying the input embedding and
+  output classifier weights, here `lm_head.weight = token_embedding.weight`.
+- Zhang and Sennrich (2019), "Root Mean Square Layer Normalization",
+  https://arxiv.org/abs/1910.07467: RMSNorm drops mean centering and bias.
+- Dao et al. (2022), "FlashAttention: Fast and Memory-Efficient Exact
+  Attention with IO-Awareness", https://arxiv.org/abs/2205.14135: tiled exact
+  attention behind PyTorch's `scaled_dot_product_attention`, called here with
+  `is_causal=True`.
+- Shazeer (2020), "GLU Variants Improve Transformer",
+  https://arxiv.org/abs/2002.05202: SwiGLU replaces the ReLU MLP with
+  `silu(gate(x)) * up(x)` and a down projection, width 344 here.
+- Su et al. (2021), "RoFormer: Enhanced Transformer with Rotary Position
+  Embedding", https://arxiv.org/abs/2104.09864: RoPE rotates q and k by
+  position and removes the learned position table.
+- Ainslie et al. (2023), "GQA: Training Generalized Multi-Query Transformer
+  Models from Multi-Head Checkpoints", https://arxiv.org/abs/2305.13245:
+  grouped-query attention shares 2 KV heads among 8 query heads.
+
+**Paper figure:** [open the figure](../diagrams/ch15_modern_paper.html)
+
+The figure shows the composition rather than another layer list: the six
+source changes from chapters 05 to 11 all feed one combined block. The
+measured run is 7,820,544 parameters, 0.7926 BPB, 327.8 s, and 60,997
+tokens/s on the Tesla T4.

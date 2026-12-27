@@ -114,16 +114,16 @@
         <title id="ch04-transformer-title">The chapter 04 transformer</title>
         <desc id="ch04-transformer-desc">Data path of the baseline transformer: token ids become embeddings, pass through eight causal blocks, and are projected by the output head to logits and a cross-entropy loss measured in bits per byte.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch04_transformer" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch04_transformer" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch04_transformer" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="148" height="12" rx="2" fill="#f5f5f5"/><text x="110" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">THE TRANSFORMER BASELINE</text>
-<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer)"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
 <rect x="52" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
@@ -287,6 +287,126 @@ subspace, scaled by <code>1 / sqrt(16)</code>, not <code>1 / sqrt(128)</code>.</
 <p>Token embedding plus output head is 6,432,896 + 6,483,153 = 12,916,049 of
 14,564,945; the 8 blocks hold 1,583,104. This imbalance is why chapter 05's
 weight tying moves the count so far.</p>
+<h2>Paper</h2>
+<p>Vaswani et al. (2017), "Attention Is All You Need",
+<a href="https://arxiv.org/abs/1706.03762">https://arxiv.org/abs/1706.03762</a>. The paper introduces the transformer block
+used here: multi-head scaled dot-product attention, a per-position
+feed-forward network, residual connections, and layer normalization.</p>
+<p>Radford et al. (2019), "Language Models are Unsupervised Multitask Learners",
+<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf</a>.
+GPT-2 is a decoder-only transformer with the 50,257-token vocabulary and
+layer normalization moved to the input of each sub-block (pre-LN); this
+chapter follows that stack. He, Zhang, Ren and Sun (2016), "Deep Residual
+Learning for Image Recognition", <a href="https://arxiv.org/abs/1512.03385">https://arxiv.org/abs/1512.03385</a>, showed that
+residual connections make deeper networks easier to optimize. Xiong et al.
+(2020), "On Layer Normalization in the Transformer Architecture",
+<a href="https://arxiv.org/abs/2002.04745">https://arxiv.org/abs/2002.04745</a>, showed that placing layer normalization
+inside the residual block keeps gradients well behaved at initialization.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 04, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch04_transformer_paper-title ch04_transformer_paper-desc">
+        <title id="ch04_transformer_paper-title">One pre-LN decoder block</title>
+        <desc id="ch04_transformer_paper-desc">The chapter 04 pre-norm decoder block drawn after the decoder side of Figure 1 of Vaswani et al. (2017): input x of shape (B, T, 128) goes through LayerNorm and eight-head causal attention, returns via a residual add, then LayerNorm and a 4x ReLU MLP and a second residual, before final LayerNorm and the output head; 14,564,945 parameters and 0.8665 BPB.</desc>
+        <defs>
+          <marker id="arrow-ch04_transformer_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch04_transformer_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch04_transformer_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 160,140 L 200,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 312,140 L 352,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 512,140 L 552,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 100,104 L 100,80 Q 100,72 108,72 L 604,72 Q 612,72 612,80 L 612,104" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 612,176 L 612,240" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 672,140 L 696,140 Q 704,140 704,148 L 704,340 Q 704,348 696,348 L 300,348 Q 292,348 292,340 L 292,312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 552,276 L 512,276" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 352,276 L 320,276" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 240,312 L 240,392" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<path d="M 300,428 L 344,428" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch04_transformer_paper)"/>
+<rect x="330" y="52" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="356" y="61" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESIDUAL</text>
+<rect x="472" y="328" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="498" y="337" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESIDUAL</text>
+<rect x="40" y="104" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="104" width="120" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="110" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="60" y="119" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="100" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Input x</text>
+<text x="100" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(B, T, 128)</text>
+<rect x="200" y="104" width="112" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="200" y="104" width="112" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="208" y="110" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="222" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LN1</text>
+<text x="256" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">LayerNorm</text>
+<text x="256" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pre-norm</text>
+<rect x="352" y="104" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="352" y="104" width="160" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="360" y="110" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="374" y="119" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MHA</text>
+<text x="432" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">8-head attn</text>
+<text x="432" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">head_dim 16, causal</text>
+<rect x="552" y="104" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="104" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="110" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="574" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RES</text>
+<text x="612" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Add</text>
+<text x="612" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x + attn</text>
+<rect x="552" y="240" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="240" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="246" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="574" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LN2</text>
+<text x="612" y="280" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">LayerNorm</text>
+<text x="612" y="296" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pre-norm</text>
+<rect x="352" y="240" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="352" y="240" width="160" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="360" y="246" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="374" y="255" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FFN</text>
+<text x="432" y="280" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">MLP 4x ReLU</text>
+<text x="432" y="296" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">128 -&gt; 512 -&gt; 128</text>
+<rect x="200" y="240" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="200" y="240" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="208" y="246" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="222" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RES</text>
+<text x="260" y="280" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Add</text>
+<text x="260" y="296" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x + mlp</text>
+<rect x="180" y="392" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="180" y="392" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="188" y="398" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="200" y="407" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LN</text>
+<text x="240" y="432" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Final LN</text>
+<text x="240" y="448" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ln_f</text>
+<rect x="344" y="392" width="184" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="344" y="392" width="184" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="352" y="398" width="32" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="368" y="407" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HEAD</text>
+<text x="436" y="432" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Output head</text>
+<text x="436" y="448" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">128 -&gt; 50,257 logits</text>
+<text x="572" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">LOGITS (B, T, 50,257)</text>
+<text x="572" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">8 BLOCKS x THIS BLOCK</text>
+<text x="572" y="448" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">8 HEADS x HEAD_DIM 16</text>
+<text x="572" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 14,564,945 / BPB 0.8665</text>
+<text x="40" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ADAPTED FROM FIG. 1 OF VASWANI ET AL. (2017), DECODER SIDE, PRE-LN VARIANT</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input stream</text>
+<rect x="254" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Sublayer or add</text>
+<rect x="409" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="447" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Attention and MLP</text>
+<rect x="574" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="612" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Output projection</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch04_transformer_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>The figure redraws the decoder side of Figure 1 of Vaswani et al. (2017) as
+one pre-LN block from the chapter code: <code>x + attn(ln1(x))</code> with 8 heads of
+16 dimensions, then <code>x + mlp(ln2(x))</code> with the 4x ReLU MLP, followed by
+<code>ln_f</code> and the 50,257-wide head. The full model runs 8 such blocks for
+14,564,945 parameters and 0.8665 BPB (mean of 3 seeds).</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

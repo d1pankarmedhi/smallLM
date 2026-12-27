@@ -106,3 +106,39 @@ which this chapter does not implement.
 Dequantization happens in `forward`, so this saves storage but not necessarily
 time. Watch bytes saved per BPB lost against 0.8665; until
 `run.py` runs on a trained checkpoint, there is no measured BPB.
+
+## Paper
+
+Dettmers, Lewis, Belkada and Zettlemoyer (2022), "LLM.int8(): 8-bit Matrix
+Multiplication for Transformers at Scale", https://arxiv.org/abs/2208.07339,
+uses absmax quantization to scale values into the int8 range [-127, 127], with
+vector-wise scaling constants and a mixed-precision decomposition that isolates
+outlier feature dimensions. It reports loading 175B-parameter checkpoints in
+int8 without performance degradation. Frantar et al. (2023), "GPTQ: Accurate
+Post-Training Quantization for Generative Pre-trained Transformers",
+https://arxiv.org/abs/2210.17323, adds one-shot post-training weight
+quantization based on approximate second-order information, reporting 3 or 4
+bits per weight on 175B-parameter models in about four GPU hours with
+negligible accuracy degradation. Lin et al. (2024), "AWQ: Activation-aware
+Weight Quantization for LLM Compression and Acceleration",
+https://arxiv.org/abs/2306.00978, protects a small set of salient weight
+channels selected from activation statistics and reports better 4-bit
+quantization than prior work.
+
+This chapter is the simplest case: symmetric per-output-row absmax
+quantization with round-to-nearest, no calibration and no error compensation,
+applied only to the 48 linear layers inside the blocks. No BPB is measured yet;
+`results/ch28_quantization.json` does not exist. Storage comes from the
+chapter's byte accounting: 58,259,780 bytes in fp32, 53,578,052 bytes in int8
+(8.0% less) and 52,791,620 bytes in int4 (9.4% less), because 12,931,328
+embedding and head values stay fp32.
+
+**Paper figure:** [open the figure](../diagrams/ch28_quantization_paper.html)
+
+Drawn from the absmax quantization method in Dettmers et al. (2022), the
+figure follows one output row through `QuantizedLinear`: row absmax, scale
+`absmax / qmax` with qmax 127 for 8 bits or 7 for 4 bits, rounding and clamping
+to int8 codes, then dequantization `q * scale` inside `forward`. It shows the
+chapter's worked row [0.5, -1.0, 0.2, 0.0] at both bit widths and notes that
+int4 values stay in [-7, 7] inside an int8 tensor.
+

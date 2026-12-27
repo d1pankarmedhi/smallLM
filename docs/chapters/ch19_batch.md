@@ -104,3 +104,28 @@ learning rate. Batch size and learning rate are also coupled: a 4x larger
 batch normally needs a larger learning rate or more steps. This chapter holds
 lr at 0.001 to measure that mismatch, and the gap is more than 200 times the
 seed noise.
+
+## Paper
+
+- Goyal et al. (2017), "Accurate, Large Minibatch SGD: Training ImageNet in 1
+  Hour", https://arxiv.org/abs/1706.02677. Shows that large minibatches need
+  learning-rate changes to train well: a linear scaling rule that multiplies the
+  learning rate by the batch-size ratio, plus a gradual warmup. With these it
+  trains ResNet-50 at batch 8192 on 256 GPUs in about one hour and matches
+  small-batch accuracy. This chapter deliberately holds `lr = 1e-3` instead, so
+  the 4x batch gets a quarter of the updates (610 against 2,441).
+- Smith et al. (2018), "Don't Decay the Learning Rate, Increase the Batch Size",
+  https://arxiv.org/abs/1711.00489. Shows that increasing the batch size during
+  training can follow the same training and test curves as decaying the learning
+  rate, with fewer parameter updates, and that the batch size can be scaled in
+  proportion to the learning rate.
+
+**Paper figure:** [open the figure](../diagrams/ch19_batch_paper.html)
+
+The top row shows one outer step from `train.py`: four micro-batches of shape
+(16, 512) each have their loss divided by `grad_accum = 4`, their gradients are
+summed, and one optimizer step is taken on the mean, for an effective batch of
+64 rows. The bars below show why the fixed 20M-token budget gives 610 optimizer
+steps instead of 2,441: `tokens_per_step = 16 * 512 * 4 = 32,768` and
+`20,000,000 // 32,768 = 610`, so with the learning rate held at 1e-3 the run
+reaches 1.0596 BPB.

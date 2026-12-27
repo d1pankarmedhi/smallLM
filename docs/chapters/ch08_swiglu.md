@@ -107,3 +107,25 @@ one of the changes stacked in chapter 15.
 
 The gate is not a binary switch. SiLU is smooth and gate values are
 continuous, so the model learns graded multipliers.
+
+## Paper
+
+Shazeer (2020), "GLU Variants Improve Transformer",
+https://arxiv.org/abs/2002.05202, tests gated linear unit variants in the
+Transformer feed-forward sublayer with all models matched for parameters and
+computation. On the segment-filling task, the heldout log-perplexity at 65,536
+steps is 1.997 (0.005) for ReLU and 1.944 (0.010) for SwiGLU, and 1.677 versus
+1.636 at 524,288 steps. The gated linear unit itself comes from Dauphin, Fan,
+Auli and Grangier (2017), "Language Modeling with Gated Convolutional
+Networks", https://arxiv.org/abs/1612.08083, which introduces the component-wise
+product of two linear projections, one passed through a sigmoid, and reports
+state-of-the-art results on WikiText-103.
+
+**Paper figure:** [open the figure](../diagrams/ch08_swiglu_paper.html)
+
+The figure shows the three bias-free projections used in this chapter: gate and
+up map x from 128 to 344, SiLU scales the gate branch, their product goes
+through down back to 128, and no projection has a bias. The weights are
+3 * 128 * 344 = 132,096 against 2 * 128 * 512 = 131,072 for the ReLU MLP, 3,072
+more across 8 blocks; the chapter measures 0.8379 BPB with 14,568,017
+parameters.

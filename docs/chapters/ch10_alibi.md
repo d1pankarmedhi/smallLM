@@ -110,3 +110,11 @@ position embeddings, not as an ALiBi result.
 
 Do not restore the old mask: it should keep the causal side (distance >= 0)
 and zero the future side.
+
+## Paper
+
+- Press, Smith and Lewis (2022), "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation", https://arxiv.org/abs/2108.12409. Introduces ALiBi: no positional embedding is added at the input; instead each attention head adds a fixed slope times the query-key distance to its scores. The paper reports a 1.3B model trained on 1,024-token inputs extrapolating to 2,048 tokens with the same perplexity as a sinusoidal model trained at 2,048, while training 11% faster and using 11% less memory. Its 8-head slopes 1/2, 1/4, ..., 1/256 are the slopes `alibi_slopes` returns in `smalllm/chapters/ch10_alibi/model.py`, and its bias matrix is added before the softmax.
+
+The figure below is redrawn after Figure 3 of Press et al. (2022). It shows the causal bias matrix for head 0 (slope 0.5, local) and head 7 (slope 0.00390625, far): at distance 5, head 0 subtracts 2.50 while head 7 subtracts 0.0195. In the code, `alibi_bias` holds these values for 8 heads and is added to `q @ k^T / sqrt(16)` before the causal mask and softmax. The recorded 0.8837 row is invalid because of the mask bug described above and is pending a rerun, so no ALiBi BPB is claimed here.
+
+**Paper figure:** [open the figure](../diagrams/ch10_alibi_paper.html)

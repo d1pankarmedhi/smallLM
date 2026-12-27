@@ -60,6 +60,11 @@ architecture decision against the chapter 04 baseline, and chapter 15 stacks the
 winners. Chapters 16 to 22 tune training and data. Chapters 23 to 29 make
 generation faster without touching the weights.
 
+Every chapter has two figures: the chapter diagram that shows the measured
+change, and a paper figure redrawn from the cited paper's relevant diagram or
+method. Each chapter ends with a Paper section naming the primary references
+with links.
+
 ## The ladder
 
 <!-- RESULTS:START -->

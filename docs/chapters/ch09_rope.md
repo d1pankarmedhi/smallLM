@@ -108,3 +108,23 @@ preserves length (`cos^2 + sin^2 = 1`), so attention scores keep their scale.
 The tables cover 512 positions because that is `context_size`, and the model
 raises a `ValueError` for longer input (line 159). Going past 512 would need
 larger tables; the formula allows it, but this chapter does not measure it.
+
+## Paper
+
+Su, Lu, Pan, Murtadha, Wen and Liu (2021), "RoFormer: Enhanced Transformer
+with Rotary Position Embedding", https://arxiv.org/abs/2104.09864, proposes
+RoPE, which encodes absolute position with a rotation matrix and incorporates
+an explicit relative position dependency into self-attention. It sets theta_i =
+10000^(-2i/d), reports a long-term decay property where the inner product
+weakens as relative distance grows, and evaluates RoFormer on long text
+classification tasks. The chapter code uses the same base 10000 with
+head_dim = 16, giving 8 adjacent pairs per head and exponent -j/8 for pair j.
+
+**Paper figure:** [open the figure](../diagrams/ch09_rope_paper.html)
+
+The figure adapts Figure 1 of Su et al. (2021): each adjacent channel pair
+(a, b) of q and k is treated as a 2D point and rotated by t * 10000^(-j/8), and
+because a rotation composes, the dot product q_t . k_s depends only on (t - s).
+The chapter code builds the cos and sin tables in `build_rope_tables` (lines
+38-49), applies the rotation to q and k only at lines 97-98, and removes the
+65,536-parameter position table, leaving 14,499,409 parameters and 0.7999 BPB.

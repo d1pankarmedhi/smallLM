@@ -56,6 +56,17 @@ Two to four short paragraphs on pitfalls, misconceptions, and how the idea
 shows up in larger models. Ground every claim in the chapter's code or
 measured result.
 
+## Paper
+
+Cite the primary paper (authors, year, title, link) and one or two supporting
+references. Say what the paper introduced and what it reported that matters
+here; do not invent results. Then put the exact marker line
+`**Paper figure:** [open the figure](../diagrams/<chapter_id>_paper.html)` and
+one or two sentences explaining the mechanism diagram and how it maps to the
+chapter's code. If the diagram redraws a figure from the paper, name the
+figure only after checking the paper. See `scripts/diagram_specs/PAPER_PLAN.md`
+for the exact sources by chapter and the diagram rules.
+
 ```
 
 ## Rules

@@ -114,16 +114,16 @@
         <title id="ch05_tying-title">Weight tying</title>
         <desc id="ch05_tying-desc">Weight tying in chapter 05: token ids and hidden states both feed one shared 50,257 by 128 matrix that serves as the embedding lookup rows and the output projection, scoring 0.8571 BPB against 0.8665 with 8,081,792 parameters.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch05_tying" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch05_tying" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch05_tying" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="28" y="140" width="904" height="372" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="144" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="140" y="153" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE SHARED MATRIX: 8,081,792 PARAMS</text>
-<path d="M 204,300 L 340,300" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 580,288 L 632,288 Q 640,288 640,280 L 640,208 Q 640,200 648,200 L 700,200" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 700,224 L 672,224 Q 664,224 664,232 L 664,304 Q 664,312 656,312 L 580,312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 460,336 L 460,424" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 204,300 L 340,300" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying)"/>
+<path d="M 580,288 L 632,288 Q 640,288 640,280 L 640,208 Q 640,200 648,200 L 700,200" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying)"/>
+<path d="M 700,224 L 672,224 Q 664,224 664,232 L 664,304 Q 664,312 656,312 L 580,312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying)"/>
+<path d="M 460,336 L 460,424" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying)"/>
 <rect x="238" y="280" width="68" height="12" rx="2" fill="#f5f5f5"/><text x="272" y="289" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP ROWS</text>
 <rect x="648" y="238" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="670" y="247" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HIDDEN</text>
 <rect x="672" y="262" width="68" height="12" rx="2" fill="#f5f5f5"/><text x="706" y="271" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OUTPUT PROJ</text>
@@ -270,6 +270,107 @@ does not isolate rare-token effects.</p>
 <p>The saving is in the vocabulary, not the blocks: blocks cost 197,888 each,
 while the head and its bias cost 6,483,153. The bias is removed so nothing
 per-token remains outside the shared matrix.</p>
+<h2>Paper</h2>
+<p>Press and Wolf (2017), "Using the Output Embedding to Improve Language
+Models", <a href="https://arxiv.org/abs/1608.05859">https://arxiv.org/abs/1608.05859</a>, showed that the topmost output weight
+matrix of a language model is itself a usable word embedding and recommended
+tying the input and output matrices. In their Penn Treebank table the small
+model with tying uses 2.65M parameters instead of 4.65M, while validation
+perplexity falls from 120.7 to 117.5 and test perplexity from 114.5 to 112.4;
+the abstract also reports that tying can cut the size of neural translation
+models to less than half without harming performance. Inan, Khosravi and Socher (2017), "Tying Word
+Vectors and Word Classifiers: A Loss Framework for Language Modeling",
+<a href="https://arxiv.org/abs/1611.01462">https://arxiv.org/abs/1611.01462</a>, derive the same tying from a loss framework
+and report state-of-the-art Penn Treebank perplexity across several network
+sizes.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 05, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch05-tying-paper-title ch05-tying-paper-desc">
+        <title id="ch05-tying-paper-title">Weight tying: one matrix, two paths</title>
+        <desc id="ch05-tying-paper-desc">One shared 50,257 by 128 embedding matrix serves both the token lookup and the output projection, and gradients from the two paths add into the same weights, cutting 14,564,945 parameters to 8,081,792 and scoring 0.8571 BPB.</desc>
+        <defs>
+          <marker id="arrow-ch05_tying_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch05_tying_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch05_tying_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="44" y="84" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">METHOD: PRESS AND WOLF (2017); INAN ET AL. (2017)</text>
+<rect x="40" y="100" width="880" height="400" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="48" y="104" width="288" height="12" rx="2" fill="#f5f5f5"/><text x="192" y="113" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE SHARED MATRIX: 14,564,945 -&gt; 8,081,792 PARAMS</text>
+<path d="M 224,180 L 296,180 Q 304,180 304,188 L 304,228 Q 304,236 312,236 L 384,236" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 576,236 L 632,236 Q 640,236 640,228 L 640,188 Q 640,180 648,180 L 696,180" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 224,372 L 272,372 Q 280,372 280,364 L 280,276 Q 280,268 288,268 L 384,268" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 576,268 L 648,268 Q 656,268 656,276 L 656,364 Q 656,372 664,372 L 696,372" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 876,180 L 896,180 Q 904,180 904,188 L 904,440 Q 904,448 896,448 L 576,448" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 760,408 L 760,484 Q 760,492 752,492 L 486,492 Q 480,492 480,486 L 480,480" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<path d="M 480,416 L 480,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch05_tying_paper)"/>
+<rect x="242" y="160" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="264" y="169" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP</text>
+<rect x="648" y="202" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="666" y="211" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROW T</text>
+<rect x="236" y="352" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="252" y="361" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PROJ</text>
+<rect x="612" y="314" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="630" y="323" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SCORE</text>
+<rect x="864" y="274" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="880" y="283" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GRAD</text>
+<rect x="768" y="444" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="784" y="453" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GRAD</text>
+<rect x="488" y="346" width="28" height="12" rx="2" fill="#f5f5f5"/><text x="502" y="355" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD</text>
+<rect x="64" y="144" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="144" width="160" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="72" y="150" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="84" y="159" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="144" y="184" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token id</text>
+<text x="144" y="200" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">B x T</text>
+<rect x="384" y="216" width="192" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="384" y="216" width="192" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="392" y="222" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="408" y="231" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TIED</text>
+<text x="480" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Shared E</text>
+<text x="480" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">50,257 x 128</text>
+<rect x="696" y="144" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="696" y="144" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="704" y="150" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="724" y="159" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LOOKUP</text>
+<text x="786" y="184" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Embed rows</text>
+<text x="786" y="200" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">E[token], d=128</text>
+<rect x="64" y="336" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="336" width="160" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="72" y="342" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="84" y="351" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">H</text>
+<text x="144" y="376" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hidden h</text>
+<text x="144" y="392" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">after 8 blocks, d=128</text>
+<rect x="696" y="336" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="696" y="336" width="180" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="704" y="342" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="718" y="351" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="786" y="376" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Logits</text>
+<text x="786" y="392" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">h @ E^T, BPB 0.8571</text>
+<rect x="384" y="416" width="192" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="384" y="416" width="192" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="392" y="422" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="406" y="431" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SUM</text>
+<text x="480" y="452" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Grad add</text>
+<text x="480" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">lookup + output</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Shared weight</text>
+<rect x="361" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="399" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Model step</text>
+<rect x="489" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="527" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Measured output</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch05_tying_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>The figure shows one shared 50,257 x 128 matrix serving both paths: token ids
+read rows as lookups, hidden states dot against the same rows to score the next
+token, and gradients from the lookup and output paths add into the same rows.
+The chapter code implements this at line 112 with
+<code>self.lm_head.weight = self.token_embedding.weight</code>, after dropping the head
+bias at line 107; the parameter count falls from 14,564,945 to 8,081,792 and
+the single measured run scores 0.8571 BPB.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

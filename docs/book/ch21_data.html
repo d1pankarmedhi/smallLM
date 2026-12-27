@@ -114,9 +114,9 @@
         <title id="ch21-data-title">Data size and duplication</title>
         <desc id="ch21-data-desc">Bigram bits per byte on the held-out TinyStories slice by training-data fraction and repeat: the score improves from 1.8038 at 10% to 1.4783 at 100% once, then worsens to 1.5011 and 1.5252 when the full set is repeated twice and four times.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch21_data" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch21_data" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch21_data" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <text transform="rotate(-90 48 284)" x="48" y="284" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BIGRAM BPB</text>
@@ -305,6 +305,97 @@ In larger models, repeating data is normal when new text runs out; this is a
 miniature warning that repeat counts raise confidence in seen pairs without
 adding contexts. The docstring notes the transformer version: truncate the
 corpus, make 2x and 4x copies, and run the shared harness once per file.</p>
+<h2>Paper</h2>
+<p>Kaplan et al. (2020), "Scaling Laws for Neural Language Models",
+<a href="https://arxiv.org/abs/2001.08361">https://arxiv.org/abs/2001.08361</a>, fit power laws for cross-entropy loss against
+model size, dataset size and compute, and report that width and depth matter
+little within a wide range while larger models are more sample-efficient.
+Hoffmann et al. (2022), "Training Compute-Optimal Large Language Models",
+<a href="https://arxiv.org/abs/2203.15556">https://arxiv.org/abs/2203.15556</a>, train over 400 models from 70 million to 16
+billion parameters and conclude that model size and training tokens should be
+scaled equally; their Chinchilla model uses 70B parameters and 4x more data
+than Gopher. Muennighoff et al. (2023), "Scaling Data-Constrained Language
+Models", <a href="https://arxiv.org/abs/2305.16264">https://arxiv.org/abs/2305.16264</a>, report that under a fixed compute
+budget, training with up to 4 epochs of repeated data gives negligible loss
+change compared with unique data, while further repetition eventually reduces
+the value of extra compute to zero.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 21, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch21-data-paper-title ch21-data-paper-desc">
+        <title id="ch21-data-paper-title">BPB against effective epochs, unique text vs repeated copies</title>
+        <desc id="ch21-data-paper-desc">Bigram and unigram bits per byte over increasing amounts of unique TinyStories text and over 2x and 4x copies of the same 500,000 tokens: unique data lowers both curves, while duplication makes the bigram worse (1.4783 to 1.5011 and 1.5252) and barely moves the unigram.</desc>
+        <defs>
+          <marker id="arrow-ch21_data_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch21_data_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch21_data_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="624" y="88" width="264" height="352" fill="rgba(45,49,66,0.03)"/>
+<line x1="624" y1="88" x2="624" y2="440" stroke="rgba(45,49,66,0.18)" stroke-width="0.8" stroke-dasharray="4,3"/>
+<text x="756" y="108" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.10em">REPEAT COPIES</text>
+<text transform="rotate(-90 48 264)" x="48" y="264" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BITS PER BYTE</text>
+<line x1="96" y1="369.6" x2="888" y2="369.6" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="84" y="373.6" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0.5</text>
+<line x1="96" y1="299.2" x2="888" y2="299.2" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="84" y="303.2" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.0</text>
+<line x1="96" y1="228.8" x2="888" y2="228.8" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="84" y="232.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.5</text>
+<line x1="96" y1="158.4" x2="888" y2="158.4" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="84" y="162.4" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2.0</text>
+<line x1="96" y1="88.0" x2="888" y2="88.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="84" y="92.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2.5</text>
+<text x="84" y="444" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+<line x1="96" y1="88" x2="96" y2="440" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<line x1="96" y1="440" x2="888" y2="440" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<text x="120" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.10</text>
+<text x="264" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.25</text>
+<text x="408" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.50</text>
+<text x="552" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.00</text>
+<text x="696" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.00</text>
+<text x="840" y="460" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4.00</text>
+<text x="480" y="484" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">EFFECTIVE EPOCHS</text>
+<polyline points="120,114.1 264,130.4 408,137.8 552,141.8 696,143.6 840,144.4" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="120" y="104.1" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.3148</text>
+<text x="264" y="120.4" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.1987</text>
+<text x="408" y="127.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.1461</text>
+<text x="552" y="131.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.1180</text>
+<text x="696" y="133.6" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.1053</text>
+<text x="840" y="134.4" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2.0996</text>
+<polyline points="120,186.0 264,208.4 408,222.4 552,231.9 696,228.6 840,225.3" fill="none" stroke="#bf4520" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="120" cy="186.0" r="4" fill="#bf4520"/>
+<text x="120" y="176.0" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.8038</text>
+<circle cx="264" cy="208.4" r="4" fill="#bf4520"/>
+<text x="264" y="198.4" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.6449</text>
+<circle cx="408" cy="222.4" r="4" fill="#bf4520"/>
+<text x="408" y="212.4" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5452</text>
+<circle cx="552" cy="231.9" r="4" fill="#bf4520"/>
+<text x="552" y="221.9" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.4783</text>
+<circle cx="696" cy="228.6" r="4" fill="#bf4520"/>
+<text x="696" y="218.6" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5011</text>
+<circle cx="840" cy="225.3" r="4" fill="#bf4520"/>
+<text x="840" y="215.3" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5252</text>
+<text x="40" y="506" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Held-out 50,000 tokens; counting models on the same slice. Method: Muennighoff et al. (2023).</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<line x1="116" y1="542" x2="144" y2="542" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent-ch21_data_paper)"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Bigram BPB (focal)</text>
+<line x1="287" y1="542" x2="315" y2="542" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch21_data_paper)"/>
+<text x="325" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Unigram BPB</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch21_data_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>Muennighoff et al. (2023) plot loss on repeated data in Figure 1; this figure
+applies the same loss-versus-effective-epochs view to the chapter's two
+counting models, using the values in the Result table and
+<code>results/ch21_data_seed1337.json</code>. The unique-data curve falls from 1.8038 to 1.4783
+bigram BPB, the 2x and 4x copies of the same 500,000 tokens rise to 1.5011 and
+1.5252 in the shaded region, and the rows come from <code>run_row</code> in
+<code>smalllm/chapters/ch21_data/run.py</code>.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

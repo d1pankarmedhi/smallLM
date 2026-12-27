@@ -101,3 +101,31 @@ target. The head dominates because vocabulary 50257 is large against width
 Chapter 23's KV cache takes 4.4249 ms per token on the same benchmark, faster
 than 4.7404 ms here, because it removes repeated body work while this removes
 repeated head work; the two combine.
+
+## Paper
+
+There is no separate research paper for this chapter: projecting only the last
+output row is a slicing optimization of next-token generation. Two standard
+references frame it. Radford et al. (2019), "Language Models are Unsupervised
+Multitask Learners",
+https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf,
+trains GPT-2 as a 1.5B-parameter Transformer over a 50,257-token byte-pair
+vocabulary; every hidden position is projected to vocabulary logits, and only
+the last position's logits are used to generate the next token. Vaswani et al.
+(2017), "Attention Is All You Need", https://arxiv.org/abs/1706.03762,
+introduced the Transformer architecture that this decoder stack adapts, with
+output logits produced by a final projection over the vocabulary. Neither
+paper describes this slice; it follows from the autoregressive language-model
+objective, where cross-entropy needs all T predictions during training but
+generation needs only the final position.
+
+**Paper figure:** [open the figure](../diagrams/ch25_last_logits_paper.html)
+
+The figure, drawn from the autoregressive decoding method in Radford et al.
+(2019), compares the training path, which sends all T rows of `hidden`,
+shape (B, T, 128), through `lm_head` to logits (B, T, 50257), with the
+generation path, which slices `hidden[:, -1:, :]` to (B, 1, 128) before the
+head. At T=512 the head's multiply-adds per generated token fall from
+512 x 6,432,896 = 3,293,642,752 to 6,432,896, and the measured CPU benchmark
+rises from 123.68 to 210.95 tokens/s.
+

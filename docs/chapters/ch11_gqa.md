@@ -107,3 +107,12 @@ Quality moves the other way. 0.8826 is worse than 0.8665 on this run, so four
 query heads sharing one KV head is a real constraint. A middle setting such as
 `n_kv_head = 4` is the usual place to look for a better point; this chapter
 tests only 2.
+
+## Paper
+
+- Ainslie et al. (2023), "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints", https://arxiv.org/abs/2305.13245. Introduces grouped-query attention, which keeps more than one and fewer than `n_head` key/value heads, and an uptraining recipe that converts multi-head checkpoints using 5% of the original pre-training compute. The paper reports that uptrained GQA achieves quality close to multi-head attention with speed comparable to multi-query attention.
+- Shazeer (2019), "Fast Transformer Decoding: One Write-Head is All You Need", https://arxiv.org/abs/1911.02150. Introduces multi-query attention, where all query heads share one key and value head, cutting the key/value tensors and memory bandwidth in incremental decoding with only minor quality degradation. GQA interpolates between this and multi-head attention.
+
+The figure below is redrawn after Figure 2 of Ainslie et al. (2023) for 8 query heads. It compares 8, 1 and 2 key/value heads and the corresponding 256, 32 and 64 cached numbers per token per layer. Chapter 11 uses 2 key/value heads of width 16, so `k_proj` and `v_proj` output 32 values each and `repeat_interleave(4, dim=1)` spreads each KV head over four query heads; the measured run has 14,368,337 parameters and 0.8826 BPB. The chapter trains without a cache, so those cache counts are arithmetic per layer per token, not measured runtime.
+
+**Paper figure:** [open the figure](../diagrams/ch11_gqa_paper.html)

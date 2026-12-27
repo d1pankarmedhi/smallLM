@@ -108,3 +108,29 @@ Even with 53.7x fewer token positions (107 against 5750), speedup is 1.8x: on
 CPU, batch 1, two layers and width 64, Python overhead and small matmuls
 dominate. At `cache_pos == context_size`, the window roll re-prefills 512
 tokens.
+
+## Paper
+
+Vaswani et al. (2017), "Attention Is All You Need",
+https://arxiv.org/abs/1706.03762, introduced the Transformer and its decoder
+self-attention, which masks out connections to future positions so each output
+can depend only on earlier tokens. That causal property is what makes cached
+keys and values from earlier positions still valid after a new token arrives.
+
+Shazeer (2019), "Fast Transformer Decoding: One Write-Head is All You Need",
+https://arxiv.org/abs/1911.02150, analyzes incremental Transformer decoding and
+shows it is limited by the memory bandwidth needed to reload the large keys and
+values tensors; his multi-query attention reduces those tensors by sharing keys
+and values across heads. Paine et al. (2016), "Fast Wavenet Generation
+Algorithm", https://arxiv.org/abs/1611.09482, caches previous calculations to
+remove redundant work in autoregressive generation.
+
+**Paper figure:** [open the figure](../diagrams/ch23_kv_cache_paper.html)
+
+The figure contrasts two generation lanes for an 8-token prompt and 100 new
+tokens: full recompute over windows of 8..107 tokens takes 5,750 positions and
+123.68 tokens/s, while the cache prefills once and projects 107 positions at
+225.99 tokens/s, as measured in `results/inference_bench.json`. It maps to
+`forward_with_cache` and the `torch.cat` append of past k and v in
+`smalllm/chapters/ch23_kv_cache/model.py`; the benchmark runs on CPU with 2
+layers, 4 heads and width 64.

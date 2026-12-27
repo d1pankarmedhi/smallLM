@@ -108,3 +108,29 @@ subspace, scaled by `1 / sqrt(16)`, not `1 / sqrt(128)`.
 Token embedding plus output head is 6,432,896 + 6,483,153 = 12,916,049 of
 14,564,945; the 8 blocks hold 1,583,104. This imbalance is why chapter 05's
 weight tying moves the count so far.
+
+## Paper
+
+Vaswani et al. (2017), "Attention Is All You Need",
+https://arxiv.org/abs/1706.03762. The paper introduces the transformer block
+used here: multi-head scaled dot-product attention, a per-position
+feed-forward network, residual connections, and layer normalization.
+
+Radford et al. (2019), "Language Models are Unsupervised Multitask Learners",
+https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf.
+GPT-2 is a decoder-only transformer with the 50,257-token vocabulary and
+layer normalization moved to the input of each sub-block (pre-LN); this
+chapter follows that stack. He, Zhang, Ren and Sun (2016), "Deep Residual
+Learning for Image Recognition", https://arxiv.org/abs/1512.03385, showed that
+residual connections make deeper networks easier to optimize. Xiong et al.
+(2020), "On Layer Normalization in the Transformer Architecture",
+https://arxiv.org/abs/2002.04745, showed that placing layer normalization
+inside the residual block keeps gradients well behaved at initialization.
+
+**Paper figure:** [open the figure](../diagrams/ch04_transformer_paper.html)
+
+The figure redraws the decoder side of Figure 1 of Vaswani et al. (2017) as
+one pre-LN block from the chapter code: `x + attn(ln1(x))` with 8 heads of
+16 dimensions, then `x + mlp(ln2(x))` with the 4x ReLU MLP, followed by
+`ln_f` and the 50,257-wide head. The full model runs 8 such blocks for
+14,564,945 parameters and 0.8665 BPB (mean of 3 seeds).

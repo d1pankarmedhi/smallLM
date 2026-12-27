@@ -99,3 +99,13 @@ Parameter count is the real win: 3.9x smaller at almost identical BPB and
 1.5x faster. The 50,257 table dominates only because `n_embd = 128` and
 `n_layer = 8` are small; as width grows, the tables grow linearly while
 attention and MLP costs grow with `n_embd^2`.
+
+## Paper
+
+- Sennrich, Haddow and Birch (2016), "Neural Machine Translation of Rare Words with Subword Units", https://arxiv.org/abs/1508.07909. Introduces byte pair encoding (BPE) as a subword segmentation for neural machine translation, so rare and unseen words are represented as sequences of smaller units. The paper reports gains of 1.1 and 1.3 BLEU over a back-off dictionary baseline on WMT 15 English-German and English-Russian.
+- Tao et al. (2024), "Scaling Laws with Vocabulary: Larger Models Deserve Larger Vocabularies", https://arxiv.org/abs/2407.13623. Studies vocabulary size as a scaling variable over 33M to 3B parameter models and concludes that the compute-optimal vocabulary size grows with the compute budget; it predicts an optimal vocabulary of at least 216K for Llama2-70B against its 32K. That is the large-model direction of the trade; chapter 13 measures the small-model end.
+- Eldan and Li (2023), "TinyStories: How Small Can Language Models Be and Still Speak Coherent English?", https://arxiv.org/abs/2305.07759. Trains coherent models below 10M parameters on synthetic short stories. The paper keeps only the top 10K most common tokens of the GPT-Neo tokenizer, evidence that a vocabulary near 10K can work at tiny scale.
+
+The figure below is redrawn after Figure 1 of Sennrich et al. (2016) for the toy dictionary {low, lowest, newer, wider}, alongside this chapter's vocabulary trade. Chapter 13 trains a BPE tokenizer from 256 raw bytes up to 8,192 entries (`data/prepare_tokenizer.py`), then sets `vocab_size = 8192` and `tokenizer_path = "data/tokenizer_8k.json"`. Parameters fall from 14,564,945 to 3,754,240 and throughput rises from 35,963 to 55,136 tokens/s at 0.8636 BPB with 4.113 bytes per token.
+
+**Paper figure:** [open the figure](../diagrams/ch13_vocab_paper.html)

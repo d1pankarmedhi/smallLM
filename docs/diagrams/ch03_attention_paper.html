@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scaled dot-product attention with a causal mask - Attention - Chapter 03</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1040px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .caption {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Attention - Chapter 03</p>
+    <h1>Scaled dot-product attention with a causal mask</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch03_attention_paper-title ch03_attention_paper-desc">
+        <title id="ch03_attention_paper-title">Scaled dot-product attention with a causal mask</title>
+        <desc id="ch03_attention_paper-desc">Redraw of the scaled dot-product attention block from Figure 2 of Vaswani et al. (2017) with the chapter 03 causal mask added: q, k and v have shape (2, 8, 128), scores q k^T / sqrt(128) are masked to -inf where j &gt; i, softmaxed over each row, and mixed with v; the 8 x 8 triangle keeps 36 of 64 cells.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 172,140 L 196,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 320,140 L 344,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 468,140 L 492,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 616,140 L 640,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 764,140 L 788,140" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="128" y="248" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="168" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="188" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="208" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="228" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="248" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="248" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="268" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="268" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="188" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="208" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="228" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="248" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="268" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="288" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="288" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="288" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="288" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="208" y="288" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="228" y="288" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="248" y="288" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="288" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="308" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="308" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="308" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="308" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="208" y="308" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="228" y="308" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="248" y="308" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="308" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="328" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="328" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="328" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="328" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="208" y="328" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="228" y="328" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="248" y="328" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="328" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="208" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="228" y="348" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="248" y="348" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="268" y="348" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="208" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="228" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="248" y="368" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="268" y="368" width="18" height="18" rx="2" fill="rgba(45,49,66,0.04)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+<rect x="128" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="148" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="168" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="188" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="208" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="228" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="248" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<rect x="268" y="388" width="18" height="18" rx="2" fill="rgba(191,69,32,0.14)" stroke="#bf4520" stroke-width="0.8"/>
+<text x="137" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+<text x="120" y="261" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+<text x="157" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1</text>
+<text x="120" y="281" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1</text>
+<text x="177" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2</text>
+<text x="120" y="301" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2</text>
+<text x="197" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3</text>
+<text x="120" y="321" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">3</text>
+<text x="217" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4</text>
+<text x="120" y="341" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">4</text>
+<text x="237" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5</text>
+<text x="120" y="361" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">5</text>
+<text x="257" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">6</text>
+<text x="120" y="381" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">6</text>
+<text x="277" y="240" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">7</text>
+<text x="120" y="401" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">7</text>
+<rect x="48" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="48" y="104" width="124" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="56" y="110" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="68" y="119" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="110" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">q and k</text>
+<text x="110" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(2, 8, 128)</text>
+<rect x="196" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="196" y="104" width="124" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="204" y="110" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="216" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QK</text>
+<text x="258" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scores</text>
+<text x="258" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">q k^T / sqrt(128)</text>
+<rect x="344" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="344" y="104" width="124" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="352" y="110" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="368" y="119" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MASK</text>
+<text x="406" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Causal mask</text>
+<text x="406" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">j &gt; i -&gt; -inf</text>
+<rect x="492" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="492" y="104" width="124" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="500" y="110" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="516" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SOFT</text>
+<text x="554" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Softmax</text>
+<text x="554" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">rows sum to 1</text>
+<rect x="640" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="640" y="104" width="124" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="648" y="110" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="662" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MIX</text>
+<text x="702" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Weights @ v</text>
+<text x="702" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(2, 8, 128)</text>
+<rect x="788" y="104" width="124" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="788" y="104" width="124" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="796" y="110" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="810" y="119" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="850" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attention out</text>
+<text x="850" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dropout, out_proj</text>
+<text x="128" y="208" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.10em">CAUSAL TRIANGLE, T = 8: QUERY i DOWN, KEY j ACROSS</text>
+<text x="360" y="268" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">CELL (i, j) KEPT WHEN j &lt;= i</text>
+<text x="360" y="288" fill="#bf4520" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">LOWER TRIANGLE: 36 OF 64 CELLS KEPT</text>
+<text x="360" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">UPPER RIGHT: 28 MASKED TO -INF, WEIGHT 0</text>
+<text x="360" y="328" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ROW 0 KEEPS 1 CELL; ROW 7 KEEPS 8</text>
+<text x="360" y="348" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">SCORES: (2, 8, 8) PER BATCH AND HEAD</text>
+<text x="360" y="380" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ONE HEAD, d = 128, NO RESIDUAL OR NORM</text>
+<text x="360" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 12,998,097; NO MEASURED BPB ROW YET</text>
+<text x="40" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ADAPTED FROM FIG. 2 (LEFT) OF VASWANI ET AL. (2017); CAUSAL MASK ADDED</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Query and key</text>
+<rect x="260" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="298" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Attention step</text>
+<rect x="409" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="447" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Causal mask</text>
+<rect x="542" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="580" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Attention output</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

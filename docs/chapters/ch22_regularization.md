@@ -98,3 +98,33 @@ Chapter 19 is the scale warning: changing optimizer step count moved BPB from
 0.8665 to 1.0596, a gap of 0.1931, more than 200 times the 0.0008 seed noise.
 So a one-seed regularizer difference under 0.002 needs more seeds before it
 counts.
+
+## Paper
+
+Srivastava, Hinton, Krizhevsky, Sutskever and Salakhutdinov (2014), "Dropout: A
+Simple Way to Prevent Neural Networks from Overfitting", Journal of Machine
+Learning Research 15, 1929-1958,
+https://jmlr.org/papers/v15/srivastava14a.html, introduced dropout: randomly
+drop units during training so units cannot co-adapt, then use the unthinned
+network at test time. Figure 2 of the paper shows a unit present with
+probability p during training and present with its weights multiplied by p at
+test time; the paper reports improvements on vision, speech, document
+classification and computational biology tasks.
+
+Loshchilov and Hutter (2019), "Decoupled Weight Decay Regularization",
+https://arxiv.org/abs/1711.05101, show that L2 regularization and weight decay
+are equivalent for SGD but not for adaptive methods such as Adam, and that
+decoupling the decay from the gradient update improves Adam's generalization
+enough to compete with SGD with momentum on image classification.
+
+**Paper figure:** [open the figure](../diagrams/ch22_regularization_paper.html)
+
+The figure shows dropout during training with p = 0.1 (keep probability 0.9,
+survivors scaled by 1/0.9 = 1.111) and evaluation as the identity, plus the
+decoupled AdamW step `w = w x (1 - lr x wd)` in one parameter group. This is
+the inverted-dropout form in PyTorch and in `attn_dropout`, `resid_dropout` and
+the MLP of `smalllm/chapters/ch22_regularization/model.py`; with
+`no_decay_1d = False`, `build_optimizer` in `smalllm/core/optim.py` places all
+parameters in that one group. The two three-point sweeps over dropout
+0.0/0.1/0.3 and weight_decay 0.0/0.1/0.3 have no measured row yet; the default
+pair keeps chapter 04's 0.8665 +- 0.0008.

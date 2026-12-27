@@ -114,17 +114,17 @@
         <title id="ch26-sampling-title">Decoding strategies</title>
         <desc id="ch26-sampling-desc">Model logits pass through repetition penalty, temperature, and top-k or top-p truncation before multinomial sampling, with temperature 0 meaning greedy argmax and generation stopping at EOS.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch26_sampling" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch26_sampling" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch26_sampling" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="24" y="196" width="912" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="32" y="200" width="188" height="12" rx="2" fill="#f5f5f5"/><text x="126" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DECODING: KNOBS ON FIXED LOGITS</text>
-<path d="M 160,288 L 192,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 312,288 L 344,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 464,288 L 496,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 616,288 L 648,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 768,288 L 800,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 160,288 L 192,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling)"/>
+<path d="M 312,288 L 344,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling)"/>
+<path d="M 464,288 L 496,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling)"/>
+<path d="M 616,288 L 648,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling)"/>
+<path d="M 768,288 L 800,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling)"/>
 <rect x="40" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
 <rect x="40" y="252" width="120" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
 <rect x="48" y="258" width="40" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
@@ -282,6 +282,125 @@ does change greedy output. For negative logits, multiplying by a penalty above
 single row that is ordinary stopping; for a batch it does not track rows
 finished earlier, which chapter 29 adds. The loop re-runs the full window
 every step, without a KV cache.</p>
+<h2>Paper</h2>
+<p>Holtzman et al. (2020), "The Curious Case of Neural Text Degeneration",
+<a href="https://arxiv.org/abs/1904.09751">https://arxiv.org/abs/1904.09751</a>, introduced nucleus (top-p) sampling, which
+keeps the smallest token set whose cumulative probability reaches p and
+truncates the unreliable tail. The paper reports that maximization-based
+decoding degenerates into repetition while pure sampling drifts into
+incoherent text; the paper illustrates both failure modes with GPT-2 Large.
+Fan, Lewis and Dauphin (2018), "Hierarchical Neural Story Generation",
+<a href="https://arxiv.org/abs/1805.04833">https://arxiv.org/abs/1805.04833</a>, uses top-k sampling from the k = 10 most
+likely candidates, the truncation rule used for the top-k knob here. Keskar et
+al. (2019), "CTRL: A Conditional Transformer Language Model for Controllable
+Generation", <a href="https://arxiv.org/abs/1909.05858">https://arxiv.org/abs/1909.05858</a>, introduces penalized sampling
+that discounts the scores of previously generated tokens, the repetition
+penalty applied before decoding. Hinton, Vinyals and Dean (2015), "Distilling
+the Knowledge in a Neural Network", <a href="https://arxiv.org/abs/1503.02531">https://arxiv.org/abs/1503.02531</a>, raises
+the softmax temperature to soften a teacher distribution, the same temperature
+scaling used in <code>filter_logits</code>.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 26, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch26_sampling_paper-title ch26_sampling_paper-desc">
+        <title id="ch26_sampling_paper-title">Decoding controls on one distribution</title>
+        <desc id="ch26_sampling_paper-desc">Logits pass through repetition penalty, temperature, and top-k or top-p truncation before one multinomial draw; a worked distribution with top-p 0.90 keeps the first three of four tokens and renormalizes them by 0.95, while temperature 0.0 takes argmax directly.</desc>
+        <defs>
+          <marker id="arrow-ch26_sampling_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch26_sampling_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch26_sampling_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="40" y="92" fill="#2d3142" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Logits [2.0, 1.0, 0.0]: top prob 0.6652 at T=1.0, 0.8668 at T=0.5</text>
+<rect x="28" y="112" width="904" height="140" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="116" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="140" y="125" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DECODE PIPELINE: ONE TOKEN PER STEP</text>
+<rect x="28" y="280" width="904" height="172" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="284" width="232" height="12" rx="2" fill="#f5f5f5"/><text x="152" y="293" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">EXAMPLE: TOP-P 0.90 KEEPS 3 OF 4 TOKENS</text>
+<path d="M 184,192 L 224,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling_paper)"/>
+<path d="M 368,192 L 408,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling_paper)"/>
+<path d="M 552,192 L 592,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling_paper)"/>
+<path d="M 736,192 L 776,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch26_sampling_paper)"/>
+<rect x="40" y="156" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="156" width="144" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="162" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="64" y="171" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+<text x="112" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Logits</text>
+<text x="112" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(B, 50257)</text>
+<rect x="224" y="156" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="156" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="162" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="252" y="171" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REPEAT</text>
+<text x="296" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Rep. penalty</text>
+<text x="296" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">push down seen ids</text>
+<rect x="408" y="156" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="408" y="156" width="144" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="416" y="162" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="432" y="171" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TEMP</text>
+<text x="480" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Temperature</text>
+<text x="480" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">T; 0 = argmax</text>
+<rect x="592" y="156" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="592" y="156" width="144" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="600" y="162" width="40" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="620" y="171" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILTER</text>
+<text x="664" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Top-k / top-p</text>
+<text x="664" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">truncate + renorm</text>
+<rect x="776" y="156" width="144" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="776" y="156" width="144" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="784" y="162" width="32" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="800" y="171" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DRAW</text>
+<text x="848" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample + append</text>
+<text x="848" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">EOS stops the row</text>
+<rect x="52" y="332" width="184" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="52" y="332" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="60" y="338" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="76" y="347" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">KEEP</text>
+<text x="144" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">p 0.50</text>
+<text x="144" y="384" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">renorm 0.5263</text>
+<rect x="276" y="332" width="184" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="276" y="332" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="284" y="338" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="300" y="347" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">KEEP</text>
+<text x="368" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">p 0.30</text>
+<text x="368" y="384" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">renorm 0.3158</text>
+<rect x="500" y="332" width="184" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="332" width="184" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="508" y="338" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="524" y="347" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">KEEP</text>
+<text x="592" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">p 0.15</text>
+<text x="592" y="384" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">renorm 0.1579</text>
+<rect x="724" y="332" width="184" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="724" y="332" width="184" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="732" y="338" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="748" y="347" fill="rgba(45,49,66,0.20)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DROP</text>
+<text x="816" y="368" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">p 0.05</text>
+<text x="816" y="384" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dropped at top-p</text>
+<text x="480" y="428" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Cumulative 0.50, 0.80, 0.95; token 4 is dropped before the final softmax, then the kept 3 sum to 0.95.</text>
+<text x="40" y="482" fill="#2d3142" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Greedy branch: temperature 0.0 takes argmax directly; top-k and top-p are skipped; EOS stops the loop when every row ends.</text>
+<text x="40" y="506" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">METHOD: HOLTZMAN ET AL. (2020); FAN ET AL. (2018); KESKAR ET AL. (2019)</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Pipeline step</text>
+<rect x="361" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="399" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal step</text>
+<rect x="489" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="527" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Output</text>
+<rect x="595" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="633" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Dropped token</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch26_sampling_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>Drawn from the nucleus and top-k methods in Holtzman et al. (2020) and Fan et
+al. (2018), the figure shows the order implemented by <code>generate</code> and
+<code>filter_logits</code>: repetition penalty, temperature division, top-k and top-p
+truncation with renormalization, then one multinomial draw. Its worked example starts from
+sorted probabilities 0.50, 0.30, 0.15 and 0.05: top-p 0.90 keeps the first
+three and renormalizes them by 0.95, while temperature 0.0 takes argmax before
+the filtering.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

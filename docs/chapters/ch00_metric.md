@@ -98,3 +98,27 @@ The 4.0701 bytes per token is high because BPE merges common words into
 single ids. That changes the divisor converting per-token loss to per-byte
 loss, not the BPB comparison itself. The validation slice is contiguous, so
 it tests the tail of the corpus.
+
+## Paper
+
+Shannon (1948), "A Mathematical Theory of Communication", Bell System
+Technical Journal 27(3), 379-423,
+https://doi.org/10.1002/j.1538-7305.1948.tb01338.x. The paper defines entropy
+and cross-entropy as expected code length in bits for a message encoded under
+a probability model. Bits per byte is that idea applied to one token at a
+time: `-log2 p` is the number of bits the model spends on the true token.
+
+Sennrich, Haddow and Birch (2016), "Neural Machine Translation of Rare Words
+with Subword Units", https://arxiv.org/abs/1508.07909, introduced byte-pair
+encoding as a subword vocabulary for translation; Radford et al. (2019),
+"Language Models are Unsupervised Multitask Learners",
+https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf,
+released GPT-2 with a 50,257-token byte-level BPE vocabulary. That vocabulary
+fixes the 50,257 ids and the 4.0701 bytes per token this chapter scores.
+
+**Paper figure:** [open the figure](../diagrams/ch00_metric_paper.html)
+
+The figure follows one prediction from distribution to score: the model's
+probability for the true token gives `-log2 p` bits, the mean over tokens is
+divided by 4.0701 bytes per token, and the chapter's uniform 3.837 and
+unigram 2.0799 baselines sit on the same scale.

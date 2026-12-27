@@ -114,16 +114,16 @@
         <title id="ch29-batching-title">Batched generation</title>
         <desc id="ch29-batching-desc">A batch of B prompts shares one forward pass per step with per-row sampling, and a finished mask freezes rows that hit EOS until every row is done, so greedy decoding matches the per-row baseline.</desc>
         <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="arrow-ch29_batching" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch29_batching" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch29_batching" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         </defs>
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 <rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="188" height="12" rx="2" fill="#f5f5f5"/><text x="130" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">GREEDY MATCHES PER-ROW BASELINE</text>
-<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching)"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
 <rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
 <rect x="52" y="258" width="36" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
@@ -281,6 +281,114 @@ static; production systems compact finished rows.</p>
 for every row, and rows need the same prompt length.
 Pairing batching with the chapter 23 cache is where serving gets most of its
 tokens per second.</p>
+<h2>Paper</h2>
+<p>Yu et al. (2022), "Orca: A Distributed Serving System for Transformer-Based
+Generative Models", OSDI 2022,
+<a href="https://www.usenix.org/conference/osdi22/presentation/yu">https://www.usenix.org/conference/osdi22/presentation/yu</a>, introduces
+iteration-level scheduling: the scheduler chooses which requests run in each
+iteration, so finished requests leave the batch and new requests can join
+without waiting for the whole batch. The paper illustrates the extra
+computation imposed when a batch keeps running requests that finished earlier.
+Kwon et al. (2023), "Efficient Memory Management for Large Language Model
+Serving with PagedAttention", <a href="https://arxiv.org/abs/2309.06180">https://arxiv.org/abs/2309.06180</a>, studies
+batching and KV cache memory in LLM serving, notes that fragmentation and
+redundant duplication limit batch size, and reports 2-4x throughput gains from
+vLLM over prior systems. This chapter keeps a fixed batch tensor instead of
+removing a finished row: the finished mask overwrites that row's token with
+eos_id so the tensor is never re-padded and shapes stay static. The benchmark
+in <code>results/inference_bench.json</code> runs batch size 1 only (5.9779 ms per token,
+167.28 tokens/s), so it does not measure a B &gt; 1 throughput gain.</p>
+        </div>
+
+        <figure class="chapter-figure paper-figure">
+  <div class="figure-scroll" role="region" aria-label="Paper figure for chapter 29, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch29_batching_paper-title ch29_batching_paper-desc">
+        <title id="ch29_batching_paper-title">Per-row finished mask in a batch</title>
+        <desc id="ch29_batching_paper-desc">A batch of four rows advances through one shared forward pass per step; when row 2 emits EOS at step 5, the finished mask overwrites its token with eos_id at step 6 while rows 0, 1 and 3 continue, keeping shapes fixed and matching greedy per-row output.</desc>
+        <defs>
+          <marker id="arrow-ch29_batching_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent-ch29_batching_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link-ch29_batching_paper" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="40" y="92" fill="#2d3142" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="start">First step: hidden (4, 8, 128) -&gt; one forward -&gt; four next tokens from logits (4, 50257).</text>
+<rect x="28" y="112" width="904" height="340" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="116" width="308" height="12" rx="2" fill="#f5f5f5"/><text x="190" y="125" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">WORKED EXAMPLE: B = 4 ROWS, ROW 2 EMITS EOS AT STEP 5</text>
+<text x="260" y="152" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STEP 5: SAMPLE</text>
+<text x="260" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STEP 6: MASK + APPEND</text>
+<path d="M 150,240 L 150,324" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching_paper)"/>
+<path d="M 370,240 L 370,324" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching_paper)"/>
+<path d="M 590,240 L 590,324" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching_paper)"/>
+<path d="M 810,240 L 810,324" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-ch29_batching_paper)"/>
+<rect x="598" y="276" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="614" y="285" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MASK</text>
+<rect x="60" y="168" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="168" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="68" y="174" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="82" y="183" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="150" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 0</text>
+<text x="150" y="224" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">samples a token</text>
+<rect x="280" y="168" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="168" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="288" y="174" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="302" y="183" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="370" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 1</text>
+<text x="370" y="224" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">samples a token</text>
+<rect x="500" y="168" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="168" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="508" y="174" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="522" y="183" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EOS</text>
+<text x="590" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 2</text>
+<text x="590" y="224" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">samples EOS</text>
+<rect x="720" y="168" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="168" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="728" y="174" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="742" y="183" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="810" y="208" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 3</text>
+<text x="810" y="224" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">samples a token</text>
+<rect x="60" y="324" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="324" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="68" y="330" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="82" y="339" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="150" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 0</text>
+<text x="150" y="380" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">continues</text>
+<rect x="280" y="324" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="324" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="288" y="330" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="302" y="339" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="370" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 1</text>
+<text x="370" y="380" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">continues</text>
+<rect x="500" y="324" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="324" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="508" y="330" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="522" y="339" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EOS</text>
+<text x="590" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 2</text>
+<text x="590" y="380" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">token = eos_id</text>
+<rect x="720" y="324" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="324" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="728" y="330" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="742" y="339" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROW</text>
+<text x="810" y="364" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 3</text>
+<text x="810" y="380" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">continues</text>
+<text x="480" y="432" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Row 2 keeps eos_id in its prefix; one forward per step reads the batch once; shapes stay (B, T + 1).</text>
+<text x="40" y="482" fill="#2d3142" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Bench (CPU, B = 1 only): 5.9779 ms/token, 167.28 tokens/s; no B &gt; 1 throughput row in inference_bench.json.</text>
+<text x="40" y="508" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">METHOD: YU ET AL. (2022); KWON ET AL. (2023)</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Continuing row</text>
+<rect x="265" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="303" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">EOS row</text>
+      </svg>
+  </div>
+  <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch29_batching_paper.html">Open the paper figure on its own page</a> for printing or zooming.</figcaption>
+</figure>
+
+        <div class="prose">
+<p>Drawn from the iteration-level scheduling method in Yu et al. (2022), the
+figure shows a batch of four rows at step 5, where row 2 emits EOS, and at
+step 6, where the finished mask overwrites that row's token with eos_id while
+rows 0, 1 and 3 keep sampling. It maps to the <code>finished</code> vector in <code>generate</code>:
+every row advances through one shared forward pass, no row is re-padded, and
+batched greedy output equals per-row generation.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">
