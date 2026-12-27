@@ -82,7 +82,7 @@ def train(
         torch.cuda.manual_seed_all(cfg.seed)
 
     device = pick_device(cfg.device)
-    tokenizer = Tokenizer()
+    tokenizer = Tokenizer(tokenizer_path=cfg.tokenizer_path or None)
     vocab_size = getattr(cfg, "vocab_size", tokenizer.vocab_size)
     context_size = cfg.context_size
 

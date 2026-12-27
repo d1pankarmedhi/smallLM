@@ -13,6 +13,7 @@ class TrainConfig:
     corpus_path: str = "data/tinystories_valid.txt"
     val_frac: float = 0.05
     cache_dir: str = "data/cache"
+    tokenizer_path: str = ""
 
     # training budget
     batch_size: int = 16
