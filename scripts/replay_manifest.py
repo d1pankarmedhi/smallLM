@@ -21,4 +21,8 @@ CHAPTERS = [
     {"num": "13", "id": "ch13_vocab", "part": "1", "change": "8k BPE vocabulary trained on the corpus"},
     {"num": "14", "id": "ch14_mla", "part": "1", "change": "Latent KV cache, 4x smaller per-token cache (MLA)"},
     {"num": "15", "id": "ch15_modern", "part": "1", "change": "Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA"},
+    {"num": "16", "id": "ch16_schedule", "part": "2", "change": "Scaled residual init, shorter warmup, cosine vs WSD"},
+    {"num": "17", "id": "ch17_optimizer", "part": "2", "change": "Weight decay groups, then Muon (--set optimizer=muon)"},
+    {"num": "18", "id": "ch18_precision", "part": "2", "change": "Fused qkv, fused AdamW, activation checkpointing, opt-in compile"},
+    {"num": "19", "id": "ch19_batch", "part": "2", "change": "Gradient accumulation: effective batch 64 on the same token budget"},
 ]

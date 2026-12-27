@@ -24,6 +24,7 @@ from smalllm.core.data import Batcher, Corpus
 from smalllm.core.evaluate import eval_bpb
 from smalllm.core.generate import generate
 from smalllm.core.metrics import uniform_bpb
+from smalllm.core.optim import build_optimizer, wsd_lambda
 from smalllm.core.tokenizer import Tokenizer
 
 
@@ -46,6 +47,10 @@ def describe_device(device: torch.device) -> str:
 
 def build_scheduler(optimizer, cfg: TrainConfig, total_steps: int):
     warmup = min(cfg.warmup_steps, max(1, total_steps // 4))
+    if cfg.schedule == "wsd":
+        min_ratio = cfg.min_lr / cfg.lr
+        fn = wsd_lambda(total_steps, warmup, cfg.wsd_decay_frac, min_ratio)
+        return torch.optim.lr_scheduler.LambdaLR(optimizer, fn)
     decay_steps = max(1, total_steps - warmup)
     warm = LinearLR(optimizer, start_factor=0.1, total_iters=warmup)
     decay = CosineAnnealingLR(optimizer, T_max=decay_steps, eta_min=cfg.min_lr)
@@ -90,18 +95,14 @@ def train(
     model = build_model(cfg).to(device)
     n_params = sum(p.numel() for p in model.parameters())
 
-    tokens_per_step = cfg.batch_size * context_size
+    tokens_per_step = cfg.batch_size * context_size * cfg.grad_accum
     steps = max(1, cfg.budget_tokens // tokens_per_step)
     batcher = Batcher(corpus.train, context_size, cfg.batch_size, seed=cfg.seed)
 
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=cfg.lr,
-        betas=(0.9, 0.95),
-        weight_decay=cfg.weight_decay,
-        eps=1e-9,
-    )
+    optimizer = build_optimizer(model, cfg)
     scheduler = build_scheduler(optimizer, cfg, steps)
+    if cfg.compile:
+        model = torch.compile(model)
     use_amp = device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     amp_dtype = torch.float16 if use_amp else torch.float32
@@ -116,11 +117,12 @@ def train(
     t0 = time.time()
     peak_mb = 0.0
     for step in range(steps):
-        x, y = batcher.next(device)
-        with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
-            _, loss = model(x, y)
+        for _ in range(cfg.grad_accum):
+            x, y = batcher.next(device)
+            with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                _, loss = model(x, y)
+            scaler.scale(loss / cfg.grad_accum).backward()
 
-        scaler.scale(loss).backward()
         if use_amp:
             # Gradients are scaled; unscale before clipping so the threshold
             # means what the config says.

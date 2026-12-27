@@ -26,6 +26,16 @@ class TrainConfig:
     eval_every: int = 200
     eval_chunks: int = 64
 
+    # training mechanics (chapters 16 to 19 change these)
+    optimizer: str = "adamw"
+    muon_lr: float = 0.02
+    no_decay_1d: bool = False
+    fused_adamw: bool = False
+    schedule: str = "cosine"
+    wsd_decay_frac: float = 0.2
+    grad_accum: int = 1
+    compile: bool = False
+
     # run setup
     seed: int = 1337
     device: str = "auto"
