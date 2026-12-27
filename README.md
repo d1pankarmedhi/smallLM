@@ -77,6 +77,13 @@ has not happened.
 
 ## Chapters
 
+Every chapter links to one diagram page under `docs/diagrams/<id>.html`. The
+figures are self-contained HTML with inline SVG, rendered from
+`scripts/diagram_specs/<id>.py` by `scripts/build_diagram.py` with the
+Diagram Design skill's shipped default light skin (paper `#f5f5f5`, ink
+`#2d3142`, accent `#bf4520`); restyling is one change in
+`scripts/diagram_kit.py`.
+
 ### Part 0: earn the transformer
 
 | Ch | Chapter | Page | What it teaches |
@@ -251,10 +258,12 @@ smalllm/
               optim (AdamW, Muon, WSD), train CLI, checkpoint, results
   chapters/   one folder per chapter (model.py, or run.py for the counting ones)
 data/         prepare_tinystories.py, prepare_tokenizer.py, data.txt (small fixture)
-docs/         RESULTS.md and docs/chapters/<id>.md, one page per chapter
+docs/         RESULTS.md, chapters/<id>.md with a page per chapter,
+              diagrams/<id>.html with one figure per chapter
+scripts/      run_chapters.py, results_table.py, bench_generation.py,
+              build_diagram.py, diagram_kit.py, diagram_specs/
 results/      measured JSON per chapter and seed, checkpoints stay untracked
 research/     00-plan.md and the four evidence briefs behind the plan
-scripts/      run_chapters.py, results_table.py, bench_generation.py
 ```
 
 ## Honest limits

@@ -1,5 +1,7 @@
 # Chapter 27: Prompt-lookup speculative decoding
 
+**Diagram:** [open the figure](../diagrams/ch27_speculative.html)
+
 **Question:** One forward pass per new token leaves the GPU underused. Can a
 cheap guess about the next few tokens let us verify several tokens in one
 forward pass without changing the output?

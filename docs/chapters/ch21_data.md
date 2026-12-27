@@ -1,5 +1,7 @@
 # Chapter 21: Data size and duplication
 
+**Diagram:** [open the figure](../diagrams/ch21_data.html)
+
 **Question:** How much does the amount of training data matter at this scale,
 and what happens when the same data is repeated?
 

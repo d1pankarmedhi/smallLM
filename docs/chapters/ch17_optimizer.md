@@ -1,5 +1,7 @@
 # Chapter 17: The optimizer
 
+**Diagram:** [open the figure](../diagrams/ch17_optimizer.html)
+
 **Question:** The model, the data and the schedule are fixed. What can the
 optimizer itself do about weight decay?
 

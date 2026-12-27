@@ -1,5 +1,7 @@
 # Chapter 06: RMSNorm
 
+**Diagram:** [open the figure](../diagrams/ch06_norm.html)
+
 **Question:** Does normalization need the mean subtraction and the bias?
 
 **What changed:** Every `nn.LayerNorm` becomes `RMSNorm`, in

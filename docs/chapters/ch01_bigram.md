@@ -1,5 +1,7 @@
 # Chapter 01: Counting bigrams
 
+**Diagram:** [open the figure](../diagrams/ch01_bigram.html)
+
 **Question:** What is the simplest model that learns anything from data at
 all?
 

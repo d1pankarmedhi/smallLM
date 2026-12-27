@@ -1,5 +1,7 @@
 # Chapter 17b: Muon optimizer
 
+**Diagram:** [open the figure](../diagrams/ch17_muon.html)
+
 **Question:** AdamW updates each weight independently. Can a different update
 rule train the same chapter 17 model better at the same token budget?
 

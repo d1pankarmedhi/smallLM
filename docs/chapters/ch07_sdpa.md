@@ -1,5 +1,7 @@
 # Chapter 07: Fused scaled dot-product attention
 
+**Diagram:** [open the figure](../diagrams/ch07_sdpa.html)
+
 **Question:** The attention math is unchanged. Can a fused kernel do the same
 work faster?
 

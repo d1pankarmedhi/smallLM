@@ -1,5 +1,7 @@
 # Chapter 11: Grouped-query attention (GQA)
 
+**Diagram:** [open the figure](../diagrams/ch11_gqa.html)
+
 **Question:** Does every query head need its own key and value head?
 
 **What changed:** Multi-head attention gets fewer key/value heads, in

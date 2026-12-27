@@ -1,5 +1,7 @@
 # Chapter 22: Dropout and weight decay
 
+**Diagram:** [open the figure](../diagrams/ch22_regularization.html)
+
 **Question:** With 5.2M training tokens and 14.6M parameters, does the model
 overfit, and do the standard regularizers actually change the held-out score?
 

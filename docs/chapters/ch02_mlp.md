@@ -1,5 +1,7 @@
 # Chapter 02: The fixed-window MLP
 
+**Diagram:** [open the figure](../diagrams/ch02_mlp.html)
+
 **Question:** Can a neural network predict the next token from a fixed window
 of previous tokens, with no attention at all?
 

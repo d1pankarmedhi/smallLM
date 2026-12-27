@@ -1,5 +1,7 @@
 # Chapter 16: Initialization and learning-rate schedule
 
+**Diagram:** [open the figure](../diagrams/ch16_schedule.html)
+
 **Question:** With the architecture and the data fixed, how much of the final
 score comes from initialization and from the shape of the learning-rate curve?
 

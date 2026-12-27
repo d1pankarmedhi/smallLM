@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data size and duplication - Bar / Chapter 21</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1040px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+    .caption {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Bar / Chapter 21</p>
+    <h1>Data size and duplication</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch21-data-title ch21-data-desc">
+        <title id="ch21-data-title">Data size and duplication</title>
+        <desc id="ch21-data-desc">Bigram bits per byte on the held-out TinyStories slice by training-data fraction and repeat: the score improves from 1.8038 at 10% to 1.4783 at 100% once, then worsens to 1.5011 and 1.5252 when the full set is repeated twice and four times.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text transform="rotate(-90 48 284)" x="48" y="284" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BIGRAM BPB</text>
+<line x1="96" y1="386.0" x2="916" y2="386.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="284.0" x2="916" y2="284.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="182.0" x2="916" y2="182.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="80.0" x2="916" y2="80.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="80" x2="96" y2="488" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<line x1="96" y1="488" x2="916" y2="488" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<text x="84" y="84.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2.0</text>
+<text x="84" y="186.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.5</text>
+<text x="84" y="288.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.0</text>
+<text x="84" y="390.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0.5</text>
+<text x="84" y="492.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+<rect x="148" y="120.0" width="72" height="368.0" fill="#f5f5f5"/>
+<rect x="148" y="120.0" width="72" height="368.0" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="184" y="112.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.8038</text>
+<text x="184" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">10%</text>
+<rect x="276" y="152.4" width="72" height="335.6" fill="#f5f5f5"/>
+<rect x="276" y="152.4" width="72" height="335.6" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="312" y="144.4" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.6449</text>
+<text x="312" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">25%</text>
+<rect x="404" y="172.8" width="72" height="315.2" fill="#f5f5f5"/>
+<rect x="404" y="172.8" width="72" height="315.2" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="440" y="164.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5452</text>
+<text x="440" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">50%</text>
+<rect x="532" y="186.4" width="72" height="301.6" fill="#f5f5f5"/>
+<rect x="532" y="186.4" width="72" height="301.6" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1"/>
+<text x="568" y="178.4" fill="#bf4520" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.4783</text>
+<text x="568" y="512" fill="#bf4520" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100%</text>
+<rect x="660" y="181.8" width="72" height="306.2" fill="#f5f5f5"/>
+<rect x="660" y="181.8" width="72" height="306.2" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="696" y="173.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5011</text>
+<text x="696" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100% x2</text>
+<rect x="788" y="176.9" width="72" height="311.1" fill="#f5f5f5"/>
+<rect x="788" y="176.9" width="72" height="311.1" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="824" y="168.9" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5252</text>
+<text x="824" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100% x4</text>
+<text x="40" y="548" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">TinyStories held-out slice, 276,632 tokens; focal bar is 100%, one pass.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

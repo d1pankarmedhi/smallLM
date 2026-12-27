@@ -1,5 +1,7 @@
 # Chapter 00: The instrument
 
+**Diagram:** [open the figure](../diagrams/ch00_metric.html)
+
 **Question:** Before any model: what exactly are we measuring, and what does a
 trivial guess score?
 

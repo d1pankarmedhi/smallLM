@@ -1,5 +1,7 @@
 # Chapter 29: Batched generation
 
+**Diagram:** [open the figure](../diagrams/ch29_batching.html)
+
 **Question:** Generating one sequence at a time leaves most of the GPU idle.
 What happens to latency and throughput when B rows decode together, and what
 do you do when rows finish early?

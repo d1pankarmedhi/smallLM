@@ -1,5 +1,7 @@
 # Chapter 24: A static preallocated cache
 
+**Diagram:** [open the figure](../diagrams/ch24_static_cache.html)
+
 **Question:** The chapter 23 cache grows with `torch.cat` on every decode
 step, so each step allocates a new tensor and copies the whole history in.
 What does that cost?

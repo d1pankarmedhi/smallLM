@@ -1,5 +1,7 @@
 # Chapter 13: A smaller vocabulary
 
+**Diagram:** [open the figure](../diagrams/ch13_vocab.html)
+
 **Question:** The chapter 04 model spends most of its parameters on the
 vocabulary: at width 128 with the 50,257-token GPT-2 table, the token
 embedding and the untied output head are about 12.9M of the 14.56M parameters.

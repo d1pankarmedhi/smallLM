@@ -1,5 +1,7 @@
 # Chapter 09: Rotary position embeddings (RoPE)
 
+**Diagram:** [open the figure](../diagrams/ch09_rope.html)
+
 **Question:** Does position have to be a learned vector added to the input?
 
 **What changed:** The learned position embedding table is deleted, and RoPE

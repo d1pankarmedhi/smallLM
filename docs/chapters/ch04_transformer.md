@@ -1,5 +1,7 @@
 # Chapter 04: The transformer baseline
 
+**Diagram:** [open the figure](../diagrams/ch04_transformer.html)
+
 **Question:** What does a complete small GPT-2 look like, and what does it
 score?
 

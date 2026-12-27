@@ -1,5 +1,7 @@
 # Chapter 05: Weight tying
 
+**Diagram:** [open the figure](../diagrams/ch05_tying.html)
+
 **Question:** The vocabulary is 50,257 tokens wide. How much of the model is
 just that one matrix?
 

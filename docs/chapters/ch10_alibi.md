@@ -1,5 +1,7 @@
 # Chapter 10: ALiBi
 
+**Diagram:** [open the figure](../diagrams/ch10_alibi.html)
+
 **Question:** Can a fixed distance penalty replace learned position
 embeddings entirely?
 

@@ -1,5 +1,7 @@
 # Chapter 03: Single-head causal attention
 
+**Diagram:** [open the figure](../diagrams/ch03_attention.html)
+
 **Question:** Can the model choose what to read from its history instead of
 using fixed slots?
 

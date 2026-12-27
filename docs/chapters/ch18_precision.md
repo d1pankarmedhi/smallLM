@@ -1,5 +1,7 @@
 # Chapter 18: Precision and speed under the hood
 
+**Diagram:** [open the figure](../diagrams/ch18_precision.html)
+
 **Question:** Training cost is hours of GPU time. Where does the time and
 memory go on real hardware, and which changes buy speed without touching math?
 

@@ -1,5 +1,7 @@
 # Chapter 15: The modern tiny stack
 
+**Diagram:** [open the figure](../diagrams/ch15_modern.html)
+
 **Question:** Chapters 05 to 11 each measured one change against the chapter
 04 baseline. Do the winners still win when they are stacked into one model?
 

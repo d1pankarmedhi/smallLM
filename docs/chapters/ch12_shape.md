@@ -1,5 +1,7 @@
 # Chapter 12: Width versus depth
 
+**Diagram:** [open the figure](../diagrams/ch12_shape.html)
+
 **Question:** At a fixed parameter count, is it better to be wide or deep?
 
 **What changed:** Same code as chapter 04, only the config changes, in

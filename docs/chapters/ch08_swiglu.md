@@ -1,5 +1,7 @@
 # Chapter 08: SwiGLU
 
+**Diagram:** [open the figure](../diagrams/ch08_swiglu.html)
+
 **Question:** Can a gated MLP beat a plain ReLU MLP at the same parameter
 count?
 

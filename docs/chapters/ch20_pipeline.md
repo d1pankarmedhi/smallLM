@@ -1,5 +1,7 @@
 # Chapter 20: The input pipeline
 
+**Diagram:** [open the figure](../diagrams/ch20_pipeline.html)
+
 **Question:** The model only sees batches of token windows. Where do those
 windows come from, and what does the cheapest way to produce them look like?
 

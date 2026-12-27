@@ -1,5 +1,7 @@
 # Chapter 28: Weight-only quantization
 
+**Diagram:** [open the figure](../diagrams/ch28_quantization.html)
+
 **Question:** A trained model is mostly weights. How much memory can you save
 by storing them at 8 or 4 bits instead of 32, and what does that cost in
 prediction quality?
