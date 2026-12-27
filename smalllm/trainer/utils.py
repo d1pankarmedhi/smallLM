@@ -1,3 +1,5 @@
+import os
+
 import matplotlib.pyplot as plt
 import torch
 
@@ -35,6 +37,7 @@ def plot_losses(
     plt.grid(True)
 
     if save_path:
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
         plt.savefig(save_path)
         print(f"📈 Loss curve saved to {save_path}")
     else:

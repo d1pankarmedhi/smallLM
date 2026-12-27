@@ -54,7 +54,7 @@ def generate(query: str, max_new_tokens: int = 100, temperature: float = 1.5, us
     input_ids = torch.tensor([encoded], device=config.device)
 
     generated = model.generate(
-        input_ids=input_ids,
+        idx=input_ids,
         max_new_tokens=max_new_tokens,
         temperature=temperature,
         use_kv_cache=use_kv_cache,
