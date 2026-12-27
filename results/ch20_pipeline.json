@@ -1,0 +1,23 @@
+{
+  "chapter": "ch20_pipeline",
+  "seeds": [
+    1337
+  ],
+  "params": 0,
+  "uniform_bpb": null,
+  "val_bpb_runs": [],
+  "val_bpb_mean": null,
+  "val_bpb_std": null,
+  "final": {
+    "old_setup_s": 10.78,
+    "batcher_setup_s": 0.0,
+    "batcher_batches_per_s": 7844.1,
+    "loader_batches_per_s_workers0": 2506.4,
+    "loader_batches_per_s_best": 2506.4
+  },
+  "wall_time_s_mean": 0,
+  "train_tokens_per_s_mean": 0,
+  "peak_memory_mb": 0,
+  "device": "cpu",
+  "tokens_seen": 0
+}

@@ -25,15 +25,16 @@ def aggregate(chapter: str, seeds: list[int], results_dir: str) -> dict | None:
     if not runs:
         print(f"{chapter}: no runs found, skipping aggregate")
         return None
-    bpbs = [r["final"]["val_bpb"] for r in runs]
+    bpbs = [r["final"]["val_bpb"] for r in runs if r.get("final", {}).get("val_bpb") is not None]
     summary = {
         "chapter": chapter,
         "seeds": [r["seed"] for r in runs],
         "params": runs[0]["params"],
         "uniform_bpb": runs[0].get("uniform_bpb"),
         "val_bpb_runs": [round(x, 4) for x in bpbs],
-        "val_bpb_mean": round(statistics.mean(bpbs), 4),
-        "val_bpb_std": round(statistics.pstdev(bpbs), 4) if len(bpbs) > 1 else 0.0,
+        "val_bpb_mean": round(statistics.mean(bpbs), 4) if bpbs else None,
+        "val_bpb_std": (round(statistics.pstdev(bpbs), 4) if len(bpbs) > 1 else 0.0) if bpbs else None,
+        "final": runs[0].get("final"),
         "wall_time_s_mean": round(statistics.mean(r.get("wall_time_s", 0) for r in runs), 1),
         "train_tokens_per_s_mean": round(
             statistics.mean(r.get("train_tokens_per_s", 0) for r in runs), 1

@@ -1,0 +1,22 @@
+{
+  "chapter": "ch21_data",
+  "seeds": [
+    1337
+  ],
+  "params": 0,
+  "uniform_bpb": null,
+  "val_bpb_runs": [],
+  "val_bpb_mean": null,
+  "val_bpb_std": null,
+  "final": {
+    "bigram_bpb_100pct": 1.4783,
+    "bigram_bpb_100pct_dup2": 1.5011,
+    "bigram_bpb_100pct_dup4": 1.5252,
+    "unigram_bpb_100pct": 2.118
+  },
+  "wall_time_s_mean": 0,
+  "train_tokens_per_s_mean": 0,
+  "peak_memory_mb": 0,
+  "device": "cpu",
+  "tokens_seen": 0
+}

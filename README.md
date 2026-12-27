@@ -1,344 +1,283 @@
 <div align="center">
-<h1>smallLM</h1>
-<p>A GPT-style language model small enough to read in one sitting, with a KV
-cache that makes generation faster by not recomputing what it already knows.</p>
+<h1>smallLM 101</h1>
+<p>A language model that improves one measured change at a time.<br>
+Same data, same harness, same metric. Watch a counting table become a transformer,
+then get faster, smaller and better, with every claim checked against a number.</p>
 
 <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10 or newer">
 <img src="https://img.shields.io/badge/PyTorch-2.7.1-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch 2.7.1">
-<img src="https://img.shields.io/badge/parameters-14.6M-informational" alt="14.6M parameters in the default config">
+<img src="https://img.shields.io/badge/chapters-30-informational" alt="30 chapters built, 43 planned">
 <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 
 </div>
 
-The default configuration is about 14.6M parameters. It trains on a single
-plain-text file, generates tokens one at a time, and ships a benchmark script
-that measures the speedup from caching attention keys and values.
+## What this is
+
+An LLM 101 in code. One repo, one dataset, one metric, and a ladder of 30
+chapters (43 planned) where each chapter makes **one** change to the model and
+reports what that change bought.
+
+- The corpus is the 22.5 MB TinyStories validation split: 5,256,022 training
+  tokens, 276,632 held-out tokens, 4.07 bytes per token under GPT-2 BPE.
+- The metric is **bits per byte** on non-overlapping held-out chunks.
+  `BPB = (cross entropy in nats / ln 2) / bytes per token`. It does not depend
+  on the tokenizer, so a 50k-vocab model and an 8k-vocab model are comparable.
+- Every chapter trains on the same 20M-token budget with the same harness,
+  on either a T4 GPU (about 9 minutes per run) or CPU for the smoke tests.
+- One seed per row. The baseline was measured over 3 seeds at
+  `0.8665 +- 0.0008`, so treat deltas under about 0.002 as noise.
+
+Chapters 00 to 04 build up to the transformer. Chapters 05 to 15 each change one
+architecture decision against the chapter 04 baseline, and chapter 15 stacks the
+winners. Chapters 16 to 22 tune training and data. Chapters 23 to 29 make
+generation faster without touching the weights.
+
+## The ladder
+
+<!-- RESULTS:START -->
+| Ch | What changes | Params | Val BPB | Seeds | Train tok/s | Wall time | Device |
+|---|---|---|---|---|---|---|---|
+| 00 | The instrument: tokenizer, split, bits per byte, uniform and unigram baselines | - | 2.0799 | 1 | - | - | cpu |
+| 01 | Counting bigram table with backoff, no gradients | 268,268 | 1.3245 | 1 | - | 7s | cpu |
+| 02 | Fixed-window MLP language model (Bengio 2003) | | not measured yet | | | | |
+| 03 | Single-head causal attention | | not measured yet | | | | |
+| 04 | Transformer baseline: multi-head, residual, LayerNorm, 8 blocks | 14,564,945 | 0.8665 +- 0.0008 | 3 | 35,963 | 556s | Tesla T4 |
+| 05 | Weight tying between embedding and output head | 8,081,792 | 0.8571 | 1 | 37,460 | 534s | Tesla T4 |
+| 06 | RMSNorm instead of LayerNorm | 14,562,769 | 0.8681 | 1 | 35,022 | 571s | Tesla T4 |
+| 07 | Fused scaled dot-product attention | 14,564,945 | 0.8652 | 1 | 63,325 | 316s | Tesla T4 |
+| 08 | SwiGLU gated MLP, parameter matched | 14,568,017 | 0.8379 | 1 | 35,567 | 562s | Tesla T4 |
+| 09 | Rotary position embeddings (RoPE) | 14,499,409 | 0.7999 | 1 | 35,285 | 567s | Tesla T4 |
+| 10 | ALiBi: distance penalty instead of position embeddings | 14,499,409 | 0.8837 | 1 | 30,829 | 649s | Tesla T4 |
+| 11 | Grouped-query attention: 2 KV heads for 8 query heads | 14,368,337 | 0.8826 | 1 | 36,106 | 554s | Tesla T4 |
+| 12 | Deep and thin at the same parameter count (43 layers, width 96) | 14,545,681 | 0.8112 | 1 | 9,822 | 2036s | Tesla T4 |
+| 13 | 8k BPE vocabulary trained on the corpus | 3,754,240 | 0.8636 | 1 | 55,136 | 363s | Tesla T4 |
+| 14 | Latent KV cache, 4x smaller per-token cache (MLA) | 14,499,409 | 0.9136 | 1 | 35,904 | 557s | Tesla T4 |
+| 15 | Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA | 7,820,544 | 0.7926 | 1 | 60,997 | 328s | Tesla T4 |
+| 16 | Scaled residual init, shorter warmup, cosine vs WSD | 14,564,945 | 0.8465 | 1 | 35,822 | 558s | Tesla T4 |
+| 17 | Weight decay groups: no decay on 1D params | 14,564,945 | 0.8621 | 1 | 35,807 | 558s | Tesla T4 |
+| 17b | Muon optimizer for hidden matrices (AdamW for embedding/head) | 14,564,945 | 0.7679 | 1 | 30,618 | 653s | Tesla T4 |
+| 18 | Fused qkv, fused AdamW, activation checkpointing, opt-in compile | 14,564,945 | 0.8659 | 1 | 36,726 | 544s | Tesla T4 |
+| 19 | Gradient accumulation: effective batch 64 on the same token budget | 14,564,945 | 1.0596 | 1 | 36,737 | 544s | Tesla T4 |
+| 20 | Input pipeline: materialized windows vs on-the-fly Batcher, DataLoader workers | - | see chapter page | 1 | - | - | cpu |
+| 21 | Data size and duplication: 10/25/50/100% and 2x/4x copies with counting models | - | see chapter page | 1 | - | - | cpu |
+| 22 | Dropout and weight decay sweep via config overrides | | not measured yet | | | | |
+| 23 | KV cache: prefill once, decode one token at a time | | not measured yet | | | | |
+| 24 | Static preallocated cache, no per-step torch.cat | | not measured yet | | | | |
+| 25 | Output head on the last position only | | not measured yet | | | | |
+| 26 | Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop | | not measured yet | | | | |
+| 27 | Prompt-lookup speculative decoding, lossless under greedy | | not measured yet | | | | |
+| 28 | Weight-only int8 and int4 quantization, measured on BPB | | not measured yet | | | | |
+| 29 | Batched generation with per-row EOS stopping | | not measured yet | | | | |
+
+<!-- RESULTS:END -->
+
+The same table rendered from JSON lives in [docs/RESULTS.md](docs/RESULTS.md).
+Numbers marked "not measured yet" are chapters whose code exists but whose T4 run
+has not happened.
+
+## Chapters
+
+### Part 0: earn the transformer
+
+| Ch | Chapter | Page | What it teaches |
+|---|---|---|---|
+| 00 | The instrument | [docs](docs/chapters/ch00_metric.md) | Tokenizer, split, BPB, uniform and unigram baselines |
+| 01 | Counting bigram | [docs](docs/chapters/ch01_bigram.md) | The simplest language model: count pairs, no gradients |
+| 02 | Fixed-window MLP | [docs](docs/chapters/ch02_mlp.md) | Embeddings plus a context window (Bengio 2003) |
+| 03 | Single-head attention | [docs](docs/chapters/ch03_attention.md) | Content-dependent weighting with a causal mask |
+| 04 | Transformer baseline | [docs](docs/chapters/ch04_transformer.md) | Multi-head, residual, LayerNorm, 8 blocks (GPT-2 style) |
+
+### Part 1: architecture, one change at a time
+
+| Ch | Chapter | Page | What it teaches |
+|---|---|---|---|
+| 05 | Weight tying | [docs](docs/chapters/ch05_tying.md) | Share the embedding and the output head, drop 44% of the parameters |
+| 06 | RMSNorm | [docs](docs/chapters/ch06_norm.md) | Normalization without the mean or the bias |
+| 07 | Fused attention (SDPA) | [docs](docs/chapters/ch07_sdpa.md) | Same math, one fused kernel, half the wall time |
+| 08 | SwiGLU | [docs](docs/chapters/ch08_swiglu.md) | A gated MLP, parameter matched |
+| 09 | RoPE | [docs](docs/chapters/ch09_rope.md) | Position as rotation of queries and keys |
+| 10 | ALiBi | [docs](docs/chapters/ch10_alibi.md) | Position as a distance penalty instead of a table |
+| 11 | GQA | [docs](docs/chapters/ch11_gqa.md) | Two KV heads shared by eight query heads |
+| 12 | Deep and thin | [docs](docs/chapters/ch12_shape.md) | 43 layers at width 96 for the same parameter count |
+| 13 | 8k vocabulary | [docs](docs/chapters/ch13_vocab.md) | A BPE tokenizer trained on the corpus itself |
+| 14 | Latent cache (MLA) | [docs](docs/chapters/ch14_mla.md) | Store a low-rank latent per token, rebuild K and V on the fly |
+| 15 | Modern stack | [docs](docs/chapters/ch15_modern.md) | Tying + RMSNorm + SDPA + SwiGLU + RoPE + GQA combined |
+
+### Part 2: training and data
+
+| Ch | Chapter | Page | What it teaches |
+|---|---|---|---|
+| 16 | Init and schedule | [docs](docs/chapters/ch16_schedule.md) | Scaled residual init, shorter warmup, cosine vs WSD |
+| 17 | Weight decay groups | [docs](docs/chapters/ch17_optimizer.md) | No decay on biases and norm vectors |
+| 17b | Muon | [docs](docs/chapters/ch17_muon.md) | Orthogonalized updates for hidden matrices |
+| 18 | Precision and speed | [docs](docs/chapters/ch18_precision.md) | Fused qkv, fused AdamW, activation checkpointing |
+| 19 | Gradient accumulation | [docs](docs/chapters/ch19_batch.md) | An effective batch of 64 on the same token budget |
+| 20 | Input pipeline | [docs](docs/chapters/ch20_pipeline.md) | Materialized windows vs slicing on the fly, DataLoader workers |
+| 21 | Data size and duplication | [docs](docs/chapters/ch21_data.md) | 10% to 100% of the corpus, and 2x and 4x copies |
+| 22 | Regularization sweep | [docs](docs/chapters/ch22_regularization.md) | Dropout and weight decay as config overrides |
+
+### Part 3: inference
+
+| Ch | Chapter | Page | What it teaches |
+|---|---|---|---|
+| 23 | KV cache | [docs](docs/chapters/ch23_kv_cache.md) | Prefill once, decode one token at a time |
+| 24 | Static cache | [docs](docs/chapters/ch24_static_cache.md) | Preallocated buffers instead of `torch.cat` per step |
+| 25 | Last-position logits | [docs](docs/chapters/ch25_last_logits.md) | Do not project 512 positions to keep one |
+| 26 | Decoding controls | [docs](docs/chapters/ch26_sampling.md) | Temperature, top-k, top-p, repetition penalty, EOS stop |
+| 27 | Speculative decoding | [docs](docs/chapters/ch27_speculative.md) | Draft with n-gram lookup, verify in one pass |
+| 28 | Quantization | [docs](docs/chapters/ch28_quantization.md) | Weight-only int8 and int4, priced in BPB |
+| 29 | Batched generation | [docs](docs/chapters/ch29_batching.md) | Throughput per row and per-row EOS handling |
+
+### Parts 4 to 6: planned
+
+Long context (sliding window, attention sinks, KV eviction), serving (paged KV
+cache, continuous batching, chunked prefill, prefix caching) and frontier
+pages (distillation, multi-token prediction, depth recurrence, scaling curves,
+muP, mixture of experts). See [research/00-plan.md](research/00-plan.md) for the
+full 43-chapter outline and the evidence behind each item.
+
+## What the measurements say so far
+
+Every number below is from the table above or from a chapter's own results
+JSON.
+
+**Architecture**
+- The best single change is **Muon**, the optimizer: `0.7679` against the
+  baseline `0.8665` (`-0.099`). Mechanics are a chapter-17 thing, not an
+  architecture trick.
+- **RoPE** is the best architecture change: `0.7999` (`-0.067`). The other
+  position scheme, **ALiBi**, went the other way at `0.8837`.
+- **SwiGLU** (`0.8379`) and **scaled residual init** (`0.8465`) both helped.
+- **Deep and thin** (43 layers, width 96, same parameter count) reached
+  `0.8112` in 34 minutes; the width-128 baseline reached `0.8665` in 9. Deep
+  helps quality and costs wall time.
+- **Weight tying** cut the model from 14.56M to 8.08M parameters and improved
+  BPB to `0.8571`. The stacked **modern stack** (7.82M parameters) reached
+  `0.7926` and ran in 328 s, faster than the baseline's 556 s.
+- Things that did **not** help at this scale: RMSNorm (`0.8681`, inside
+  noise), **GQA** (`0.8826`) and **MLA** (`0.9136`). The KV cache is 4 MB
+  against 32 MB of weights, so compressing it trades quality for something
+  nobody is short of here.
+- **Fused SDPA** changed quality not at all (`0.8652`) and nearly doubled
+  training throughput (63k vs 36k tokens/s). Same math, different hardware use.
+- An **8k BPE vocabulary** matched the baseline (`0.8636`) with 74% fewer
+  parameters (3.75M) and ran warm-up free in 363 s.
+
+**Training and data**
+- Weight-decay groups: small gain (`0.8621`). **Gradient accumulation** at a
+  fixed token budget was much worse (`1.0596`) because it made 4x fewer
+  optimizer steps with the same learning rate; the lesson is about step
+  count, not about large batches being bad.
+- The **input pipeline**: materializing sliding windows as Python tensors cost
+  10.8 s of setup and 1.07 GB of RAM on 200k tokens. The harness's on-the-fly
+  slicer costs 0.0 s and 0.3 MB and serves 7,844 batches/s. DataLoader workers
+  were slower here (2,506 batches/s at 0 workers against 21.6 at 2), because
+  there is nothing per-sample to parallelize.
+- **More data helps**: the counting bigram reaches `1.8038` BPB on 10% of the
+  corpus and `1.4783` on 100%. **Duplicating** the same tokens hurts the bigram
+  (`1.5011` at 2x, `1.5252` at 4x) while the unigram nudges down: repetition
+  helps memorization, not generalization.
+
+**Inference** (from `scripts/bench_generation.py`, CPU, 2 layers x 64 wide,
+random weights, batch 1, greedy, 100 new tokens)
+
+| Path | ms/token | tokens/s | matches baseline |
+|---|---|---|---|
+| ch04 naive loop | 8.09 | 123.68 | baseline |
+| ch23 KV cache | 4.42 | 225.99 | yes |
+| ch24 static cache | 4.32 | 231.74 | yes |
+| ch25 last-position head | 4.74 | 210.95 | yes |
+| ch27 speculative | 5.98 | 167.21 | yes |
+| ch29 batching | 5.98 | 167.28 | yes |
+
+The KV cache is the big win on the decode path, and every path produces the
+exact same greedy tokens, which is the correctness check that makes the
+comparison meaningful.
+
+## How to run
 
 ```sh
-pip install -r requirements.txt   # PyTorch 2.7.1, tiktoken, matplotlib, tqdm
-python main.py train              # writes checkpoints/best_model.pt
-python benchmark_kv_cache.py      # times cached vs uncached generation
+pip install -r requirements.txt          # torch 2.7.1, tiktoken, tokenizers, matplotlib, tqdm
+python data/prepare_tinystories.py       # downloads the 22.5 MB teaching corpus
+python data/prepare_tokenizer.py         # trains the 8k BPE for chapter 13
+
+# one chapter, CPU smoke test (small config)
+python -m smalllm.core.train --chapter ch04_transformer --device cpu \
+  --budget-tokens 32000 --set batch_size=4 --set context_size=64 \
+  --set n_embd=32 --set n_head=4 --set n_layer=1
+
+# one chapter, full T4 run
+python -m smalllm.core.train --chapter ch04_transformer --seed 1 --device cuda
+
+# a chapter on another corpus, with flag overrides
+python -m smalllm.core.train --chapter ch13_vocab --corpus data/tinystories_valid.txt \
+  --set vocab_size=8192 --set tokenizer_path=data/tokenizer_8k.json
+
+# several chapters over several seeds, then the table
+python scripts/run_chapters.py --chapters ch04_transformer,ch05_tying --seeds 1,2,3
+python scripts/results_table.py          # rebuilds docs/RESULTS.md and the README table
 ```
 
-## What the model does
+Chapters 00, 01, 20 and 21 are standalone scripts run as modules
+(`python -m smalllm.chapters.ch00_metric.run`, `ch01_bigram.run`,
+`ch20_pipeline.run`, `ch21_data.run`).
 
-Nothing more than this: given some tokens of text, predict the next one.
+On Colab (T4), the session flow is `colab new -s smalllm --gpu T4`, clone the
+repo into `/content/smalllm`, `pip install tiktoken tokenizers`, download the
+data, run the train command, `colab download` the results, `colab stop -s
+smalllm`. Free-tier T4 quota runs out; the results in this repo were collected
+across sessions and committed as JSON.
 
-Everything in the repository exists to make that prediction efficient and
-correct. Once you accept that one sentence, the rest of the architecture is
-bookkeeping. Here is the whole stack on one page before we walk through it:
+## How the measurement works
 
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/271fe3e1-07cb-4cbd-a3ea-1f3d32d7d2d3" width="380" alt="Architecture diagram: tokenized input feeds token and positional embeddings, then stacked blocks of layer norm, multi-head attention with a residual add, layer norm and MLP with a residual add, then a final layer norm and LM head that produce the output.">
-</p>
-<p align="center"><sub>One transformer block, repeated <code>n_layer</code> times. Each sublayer is wrapped in a residual connection.</sub></p>
+- **Split.** The last 5% of the token stream is the held-out slice, never
+  trained on. Bytes per token is measured on that slice itself.
+- **Eval.** Non-overlapping chunks of `context_size`, spread evenly across the
+  slice, cross entropy pooled over all tokens, converted to BPB.
+- **Budget.** `budget_tokens // (batch_size * context_size * grad_accum)`
+  optimizer steps. Batch is 16 everywhere (batch 32 out-of-memory on a 4 GB
+  T4 because logits alone are 1.65 GB at fp16).
+- **Seeds.** One per row during the build, three for the baseline. Re-run with
+  `--seeds 1,2,3` when a delta lands inside the noise band.
+- **No hand-typed numbers.** `results/<chapter>_seed<seed>.json` holds the run
+  and `results/<chapter>.json` the aggregate; the tables are rendered from them.
+  A row with no JSON prints "not measured yet".
 
-### 1. Text becomes tokens
-
-`smalllm/tokenizer/tokenizer.py` wraps the GPT-2 byte-pair encoding from
-`tiktoken`. Byte-pair encoding starts from single bytes and repeatedly merges
-the most frequent adjacent pair. Frequent words end up as one token, rare
-words break into pieces, and nothing is ever out of vocabulary. The table has
-50,257 entries, and the last one is `<|endoftext|>`.
-
-The wrapper exposes three things: `encode(text) -> list[int]`,
-`decode(tokens) -> str`, and `vocab_size` (50257). The tokenizer is not
-learned here. It is the GPT-2 vocabulary, loaded as a fixed lookup so the
-training code only ever deals with integers.
-
-The flow through the model looks like this:
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/dbcad90f-0d78-4407-a48d-4973027fb9b2" width="520" alt="Tokenizer diagram: the sentence enjoyment of the long, sunny days. goes through a BPE tokenizer into eight tokens and eight token ids, which become token embeddings summed with positional embeddings of the same shape.">
-</p>
-<p align="center"><sub>A sentence, its BPE tokens, their ids, and the embedding tensor shapes. The diagram uses the 768-wide configuration from the <a href="#benchmark">benchmark</a>; the default config uses 128.</sub></p>
-
-That is the whole input side. Eight tokens in, eight 768-wide vectors out,
-for a batch of one. In the default configuration those vectors are 128 wide.
-
-### 2. Tokens become a training signal
-
-`smalllm/dataset/text_dataset.py` cuts the token stream into fixed-length
-windows. Each window of `context_size` (512) tokens is an input, and the same
-window shifted one position to the right is the target:
+## Repository layout
 
 ```
-input:   t0   t1   t2   ...  t510
-target:  t1   t2   t3   ...  t511
+smalllm/
+  core/       tokenizer, data, metrics, evaluate, sampling, generate,
+              optim (AdamW, Muon, WSD), train CLI, checkpoint, results
+  chapters/   one folder per chapter (model.py, or run.py for the counting ones)
+data/         prepare_tinystories.py, prepare_tokenizer.py, data.txt (small fixture)
+docs/         RESULTS.md and docs/chapters/<id>.md, one page per chapter
+results/      measured JSON per chapter and seed, checkpoints stay untracked
+research/     00-plan.md and the four evidence briefs behind the plan
+scripts/      run_chapters.py, results_table.py, bench_generation.py
 ```
 
-Every position predicts the next token, so one 512-token window is 512
-separate training examples. `stride` controls how far the window advances
-between samples; `stride=1` builds one window per token position.
+## Honest limits
 
-The loss is cross entropy between the predicted distribution and the true
-next token. A loss of `ln(vocab_size)` is the loss of a model that guesses
-uniformly, which for 50,257 tokens is about 10.82. Training moves the loss
-below that floor.
-
-### 3. Tokens become vectors
-
-`smalllm/model/lm.py` holds two lookup tables:
-
-- `token_embedding_table`: one 128-dimensional vector per vocabulary entry.
-- `position_embedding_table`: one 128-dimensional vector per position up to
-  512.
-
-The model input is the sum of the two. Positions matter because attention
-treats its input as a set; without position vectors, "the dog bit the man"
-and "the man bit the dog" would look identical to it.
-
-### 4. Attention is how positions talk to each other
-
-`smalllm/model/attention.py` implements causal self-attention. Each position
-produces three vectors from its 128-dim input through three linear
-projections: a query, a key, and a value. All heads are computed at once by
-projecting to 128 dims and then reshaping to `(batch, 8 heads, T, 16)`,
-rather than looping over heads.
-
-The interaction between positions is one matrix product:
-
-```python
-wei = q @ k.transpose(-2, -1) * head_dim ** -0.5     # (B, H, T, S)
-wei = wei.masked_fill(mask == 0, float("-inf"))      # causal mask
-wei = F.softmax(wei, dim=-1)
-out = wei @ v                                        # (B, H, T, head_dim)
-```
-
-The scaling by `1/sqrt(head_dim)` keeps the dot products from growing with
-dimension, which would saturate the softmax and kill the gradient. The mask
-is a lower-triangular matrix (`tril`), so position `i` can only look at
-positions `0..i`. That is the only thing preventing position 5 from reading
-the answer at position 6.
-
-### 5. The MLP is where the model computes
-
-`smalllm/model/mlp.py` is a two-layer feed-forward network that expands 128
-dims to 512 and back:
-
-```
-Linear(128 -> 512) -> ReLU -> Linear(512 -> 128) -> Dropout
-```
-
-Attention moves information between positions. The MLP transforms each
-position on its own. GPT-2 uses GELU here; this repository uses ReLU, which
-is a deviation from the reference architecture, not a typo.
-
-### 6. Blocks stack, residuals carry
-
-`smalllm/model/transformer.py` wraps attention and the MLP in a pre-norm
-residual block:
-
-```python
-x = x + self.self_attn(self.ln1(x))
-x = x + self.mlp(self.ln2(x))
-```
-
-The additions create the residual stream: every block reads from it,
-contributes a correction, and passes it on. This is why eight blocks can be
-stacked without the gradient vanishing.
-
-After all blocks, `ln_f` normalizes and `lm_head` projects 128 dims to
-50,257 logits.
-
-### 7. Where the parameters are
-
-With the defaults (`n_embd=128`, `n_layer=8`, `n_head=8`, `context_size=512`,
-`vocab_size=50257`):
-
-| Component | Parameters |
-|---|---|
-| Token embedding (50,257 x 128) | 6,432,896 |
-| Position embedding (512 x 128) | 65,536 |
-| 8 transformer blocks (197,888 each) | 1,583,104 |
-| Final LayerNorm | 256 |
-| Output head (128 x 50,257 + bias) | 6,483,153 |
-| Total | 14,564,945 |
-
-Two tables hold 12.9M of the 14.6M parameters, and the embeddings and the
-output head are not weight-tied. At this scale, most of the model is
-vocabulary, not computation.
-
-## Training
-
-`smalllm/trainer/train.py` runs the loop:
-
-- AdamW with `lr=1e-3`, betas `(0.9, 0.95)`, weight decay `0.1`.
-- Warmup for 500 steps from 10% of the learning rate, then cosine decay.
-- Gradient clipping at norm 0.5.
-- Mixed precision through `torch.autocast`, with a `GradScaler` when running
-  on CUDA.
-- Every 500 steps, evaluate on the validation split and save
-  `checkpoints/best_model.pt` when validation loss improves.
-
-One step processes `batch_size=32` windows of 512 tokens, so `max_iters=5000`
-sees about 82M tokens. With `eval_interval=500` there are ten evaluations and
-at most ten checkpoints in a run.
-
-The bundled `data/data.txt` is a Project Gutenberg ebook, 277,308 characters
-of text. Train on your own file by changing `train_data_path` in
-`smalllm/config/config.py`.
-
-## Generation and the KV cache
-
-Generation is the same forward pass repeated. The naive loop in
-`LanguageModel.generate` is:
-
-```python
-for _ in range(max_new_tokens):
-    idx_cond = idx[:, -context_size:]
-    logits, _, _ = self(idx_cond)          # full window, every step
-    probs = softmax(logits[:, -1, :] / temperature)
-    idx = cat([idx, multinomial(probs, 1)], dim=1)
-```
-
-At step 300 of generation, this recomputes the keys and values for 300
-tokens that are identical to the ones computed at step 299.
-
-### What the cache stores
-
-For each block, the cache keeps the projected `k` and `v` tensors, shaped
-`(batch, n_head, S, head_dim)`, where `S` is the number of tokens seen so
-far. When a new token arrives, only that token is projected, and its `k` and
-`v` are concatenated onto the cache:
-
-```python
-if kv_cache is not None:
-    k = cat([k_cache, k], dim=2)
-    v = cat([v_cache, v], dim=2)
-```
-
-The new query still attends over all `S` cached positions. The mask has to
-match: it is sliced as `self.tril[:S, :S][-T:, :]` so that the single new
-query at row `T-1` may attend to the whole cache.
-
-### The two-phase loop
-
-`LanguageModel.generate(use_kv_cache=True)` runs:
-
-1. **Prefill.** Process the whole prompt at once with `start_pos=0`. This
-   fills the cache for all layers and produces the first next token.
-2. **Decode.** Feed one token at a time. Each step passes `start_pos=cache_pos`
-   so the position embedding picks the right row, and the cache grows by one.
-3. **Window roll.** When `cache_pos` reaches `context_size`, the cache has no
-   more room. The code rebuilds it from the last `context_size` tokens with a
-   fresh prefill. That keeps the answer correct at the cost of one full pass
-   per 512 generated tokens.
-
-```
-step 0   prefill   project [t0 t1 t2 t3]        cache = 4    emit t4
-step 1   decode    project [t4]                 cache = 5    emit t5
-step 2   decode    project [t5]                 cache = 6    emit t6
-...
-step N   roll      project last context_size    cache = 512  rebuild
-```
-
-The middle column is what gets sent through the projections at each step. The
-past tokens stay in the cache and are never projected again.
-
-### Why it is faster
-
-Without a cache, each generated token pushes the entire window through every
-linear layer: the query, key, value projections, the output projection, and
-the MLP. That cost grows with context length.
-
-With a cache, those layers run on one token, and only the attention read
-over cached keys and values still grows with context. The speedup therefore
-grows with context length and with model width.
-
-Both paths must produce identical tokens for a fixed seed, because both call
-`multinomial` the same number of times over the same distributions. The
-benchmark script checks exactly that with `torch.equal` and prints a warning
-if the sequences diverge.
-
-## Benchmark
-
-```sh
-python benchmark_kv_cache.py --max_new_tokens 200
-python benchmark_kv_cache.py --max_new_tokens 500 --n_embd 768 --n_layer 12 --n_head 12
-```
-
-The script builds a randomly initialized model, so no checkpoint is needed.
-It fixes the seed before each run, compares outputs, and prints tokens per
-second and the speedup ratio.
-
-A run recorded by the repository author on an NVIDIA GTX 1650 with the larger
-configuration (`n_embd=768`, `n_layer=12`, `n_head=12`, 500 tokens):
-
-| | Without cache | With cache |
-|---|---|---|
-| Tokens generated | 500 | 500 |
-| Time (seconds) | 28.21 | 6.18 |
-| Tokens/sec | 17.72 | 80.91 |
-| Speedup | | 4.57x |
-
-These numbers come from one machine and one model size. Run the benchmark
-yourself before quoting a speedup for your setup.
-
-## Repository map
-
-| Path | Role |
-|---|---|
-| `main.py` | CLI with `train` and `generate` subcommands |
-| `benchmark_kv_cache.py` | Timed comparison of cached and uncached generation |
-| `smalllm/config/config.py` | Dataclass holding every hyperparameter |
-| `smalllm/tokenizer/tokenizer.py` | GPT-2 BPE wrapper over `tiktoken` |
-| `smalllm/dataset/text_dataset.py` | Sliding-window dataset and dataloaders |
-| `smalllm/model/lm.py` | Embeddings, blocks, output head, generation loops |
-| `smalllm/model/transformer.py` | One pre-norm residual block |
-| `smalllm/model/attention.py` | Causal self-attention with the KV cache |
-| `smalllm/model/mlp.py` | Position-wise feed-forward network |
-| `smalllm/trainer/train.py` | Optimizer, schedule, eval, checkpointing |
-| `smalllm/trainer/utils.py` | Loss curve plotting and an unused eval helper |
-| `smalllm/logger.py` | Logging setup |
-| `smalllm/dataset/utils.py` | Empty file |
-
-## Configuration
-
-Defaults from `smalllm/config/config.py`:
-
-| Field | Default | Meaning |
-|---|---|---|
-| `vocab_size` | 50257 | GPT-2 BPE table size |
-| `context_size` | 512 | Maximum tokens the model sees |
-| `stride` | 1 | Sliding-window step for dataset samples |
-| `n_embd` | 128 | Residual stream width |
-| `n_head` | 8 | Attention heads, 16 dims each |
-| `n_layer` | 8 | Transformer blocks |
-| `dropout` | 0.1 | Applied to attention weights and residuals |
-| `batch_size` | 32 | Windows per training step |
-| `max_iters` | 5000 | Optimizer steps |
-| `warmup_steps` | 500 | Linear warmup length |
-| `learning_rate` | 1e-3 | Peak learning rate |
-| `min_lr` | 5e-4 | Cosine floor |
-| `eval_interval` | 500 | Steps between evaluations |
-| `eval_iters` | 200 | Used only by the unused `estimate_loss` helper |
-| `train_data_path` | `data/data.txt` | Training corpus, relative to the repo root |
-
-## Known issues
-
-These are present in the code as committed. Each one is a small, local fix.
-
-1. `create_data_loaders` tokenizes the corpus, splits the token ids, decodes
-   each half back to text, and then `TextDataset` tokenizes again. The round
-   trip is redundant and can shift token boundaries at the split.
-2. `TextDataset` keeps every window in Python lists of tensors. With
-   `stride=1` over a 277 KB corpus that is tens of thousands of small
-   tensors held in memory.
-3. Generation never stops at the end-of-text token. It always produces
-   exactly `max_new_tokens` tokens.
-4. `estimate_loss` in `smalllm/trainer/utils.py` is unused, and the trainer
-   evaluates over the entire validation loader every 500 steps.
-
-## Further reading
-
-- Vaswani et al., "Attention Is All You Need" (2017), for the transformer
-  block.
-- Radford et al., "Language Models are Unsupervised Multitask Learners"
-  (2019), for the GPT-2 architecture and tokenizer used here.
-- Andrej Karpathy's nanoGPT, the direct ancestor of this code. The naming,
-  the training loop, and the causal mask all follow it.
+- 14.6M parameters on 5.2M tokens of TinyStories. It will produce coherent
+  simple stories and nothing more. There are no downstream benchmarks here on
+  purpose; BPB on the held-out slice is the honest metric at this size.
+- One seed for most rows, so deltas under ~0.002 are noise.
+- The inference speed table above is CPU and random weights, a shape
+  comparison of the decoding paths, not a tuned GPU benchmark.
+- Chapters 02, 03 and 22 have code but no measured row yet (T4 quota).
 
 ## License
 
 MIT. See `LICENSE`.
+
+## Acknowledgements
+
+The baseline model is a direct descendant of GPT-2 and Karpathy's nanoGPT.
+TinyStories (Eldan and Li, 2023) is the corpus that makes tiny models produce
+readable text. Each chapter page cites the paper or implementation it is based
+on: Press and Wolf 2017 (tying), Zhang and Sennrich 2019 (RMSNorm), Shazeer
+2020 (SwiGLU), Su et al. 2021 (RoPE), Press et al. 2022 (ALiBi), Ainslie et al.
+2023 (GQA), DeepSeek 2024 (MLA), Liu et al. 2024 (MobileLLM), Jordan et al.
+2024 (Muon), Hu et al. 2024 (WSD), Kwon et al. 2023 (paged attention), and
+Leviathan et al. 2023 (speculative decoding).

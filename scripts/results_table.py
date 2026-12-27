@@ -63,9 +63,12 @@ def render(results_dir: str) -> str:
             )
             continue
         params = f"{row['params']:,}" if row.get("params") else "-"
-        bpb = fmt(row.get("val_bpb_mean"))
-        if row.get("val_bpb_std"):
-            bpb += f" +- {row['val_bpb_std']:.4f}"
+        if row.get("val_bpb_mean") is None:
+            bpb = "see chapter page"
+        else:
+            bpb = fmt(row.get("val_bpb_mean"))
+            if row.get("val_bpb_std"):
+                bpb += f" +- {row['val_bpb_std']:.4f}"
         seeds = len(row.get("seeds") or [])
         tps = row.get("train_tokens_per_s_mean")
         tps = f"{tps:,.0f}" if tps else "-"
