@@ -15,7 +15,7 @@ class TrainConfig:
     cache_dir: str = "data/cache"
 
     # training budget
-    batch_size: int = 32
+    batch_size: int = 16
     budget_tokens: int = 20_000_000
     lr: float = 1e-3
     min_lr: float = 1e-4
