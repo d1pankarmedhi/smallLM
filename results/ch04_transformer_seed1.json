@@ -1,0 +1,156 @@
+{
+  "chapter": "ch04_transformer",
+  "seed": 1,
+  "params": 14564945,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.95623,
+      "val_bpb": 1.40499,
+      "val_nats": 3.96375,
+      "perplexity": 52.654
+    },
+    {
+      "step": 400,
+      "train_loss": 3.46228,
+      "val_bpb": 1.24841,
+      "val_nats": 3.522,
+      "perplexity": 33.852
+    },
+    {
+      "step": 600,
+      "train_loss": 3.23808,
+      "val_bpb": 1.13489,
+      "val_nats": 3.20176,
+      "perplexity": 24.576
+    },
+    {
+      "step": 800,
+      "train_loss": 2.86777,
+      "val_bpb": 1.05252,
+      "val_nats": 2.96935,
+      "perplexity": 19.479
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.83378,
+      "val_bpb": 0.99767,
+      "val_nats": 2.81461,
+      "perplexity": 16.687
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.6844,
+      "val_bpb": 0.96064,
+      "val_nats": 2.71014,
+      "perplexity": 15.031
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.59185,
+      "val_bpb": 0.93273,
+      "val_nats": 2.63141,
+      "perplexity": 13.893
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.58206,
+      "val_bpb": 0.91017,
+      "val_nats": 2.56776,
+      "perplexity": 13.037
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.53803,
+      "val_bpb": 0.89473,
+      "val_nats": 2.52421,
+      "perplexity": 12.481
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.40362,
+      "val_bpb": 0.88277,
+      "val_nats": 2.49047,
+      "perplexity": 12.067
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.46834,
+      "val_bpb": 0.87268,
+      "val_nats": 2.46201,
+      "perplexity": 11.728
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.50229,
+      "val_bpb": 0.86782,
+      "val_nats": 2.44829,
+      "perplexity": 11.569
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.32757,
+      "val_bpb": 0.86597,
+      "val_nats": 2.44307,
+      "perplexity": 11.508
+    }
+  ],
+  "final": {
+    "val_bpb": 0.86597,
+    "perplexity": 11.508,
+    "val_nats": 2.44307
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 555.91,
+  "train_tokens_per_s": 35970.9,
+  "peak_memory_mb": 6987.6,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Sue. Sue loved to play with her toys. One day, she went to the shop. She saw a big box with a big called a little girl named Tom. Tom was very proud of him and wanted to play with the box.\nSue started to worried and asked Tom if he could do it. He asked Tom to try to use Tom. Tom was scared and wanted to help the box. Tom tried to help Tom, but he could not get"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran to the club. The dog pushed the animals up and jumped. The dog was happy.\nAfter the cat was home, the dog and the dog went back home. They all went back to the family. The moral of the story is to should always help when a bad ending.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily went to the kitchen. She saw a pretty cup near the table. It was blue and blue inside. She wanted the flowers too. So, she went to her mom.\nLily wanted to open the kitchen to open the bowl. She hid behind the stove and saw her mom. Lily felt bad and asked, \"Did you fill the confused?\" Her mom was very surprised. Lily wanted her mom and said, \"Okay, please.\"\nLily and her mom put the letter in the"
+    }
+  ],
+  "timestamp": "2026-12-27 05:20:00"
+}

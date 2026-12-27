@@ -1,0 +1,25 @@
+{
+  "chapter": "ch00_metric",
+  "seed": 1337,
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05
+  },
+  "device": "cpu",
+  "timestamp": "2026-12-27 05:09:37",
+  "params": 0,
+  "steps": 0,
+  "tokens_seen": 0,
+  "n_train_tokens": 5256022,
+  "n_val_tokens": 276632,
+  "val_bytes": 1125927,
+  "bytes_per_token": 4.0701,
+  "vocab_size": 50257,
+  "uniform_bpb": 3.837,
+  "unigram_bpb": 2.0799,
+  "final": {
+    "val_bpb": 2.0799,
+    "val_nats": 5.86794
+  },
+  "samples": []
+}

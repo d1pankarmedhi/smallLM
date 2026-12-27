@@ -1,0 +1,27 @@
+{
+  "chapter": "ch01_bigram",
+  "seed": 1337,
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "alpha": 1.0
+  },
+  "device": "cpu",
+  "timestamp": "2026-12-27 05:09:47",
+  "params": 268268,
+  "steps": 0,
+  "tokens_seen": 5256022,
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "final": {
+    "val_bpb": 1.3245,
+    "val_nats": 3.73669
+  },
+  "wall_time_s": 6.7,
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, \"You're welcome,\" Lily was so happy to their room and the pond. They all lived a note.\nAfter a few weeks. I see the man found a statue. But he went for him back to the monkey shook his toy he swung on broken buckle on the race and important the fruit on, a big gorilla's time, but they fixed cupboard door. Do you.\"\n"
+    }
+  ]
+}
