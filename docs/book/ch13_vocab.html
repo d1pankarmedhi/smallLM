@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 13: A smaller vocabulary - smallLM 101</title>
+  <meta name="description" content="The chapter 04 model spends most of its parameters on the vocabulary: at width 128 with the 50,257-token GPT-2 table, the token embedding and the untied outp...">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html" aria-current="page"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html" aria-current="page"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 1: Architecture, one change at a time</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">13</span>
+            <h1>A smaller vocabulary</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch13-vocab-title ch13-vocab-desc">
+        <title id="ch13-vocab-title">A smaller vocabulary</title>
+        <desc id="ch13-vocab-desc">Bar chart of parameter count in millions for two vocabulary sizes: the 50,257-token table at 14.56 million parameters and 0.8665 BPB, and the focal 8,192-token table at 3.75 million parameters and 0.8636 BPB.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text x="112" y="475.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+<line x1="120" y1="387" x2="880" y2="387" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="112" y="390.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">4</text>
+<line x1="120" y1="302" x2="880" y2="302" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="112" y="305.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">8</text>
+<line x1="120" y1="217" x2="880" y2="217" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="112" y="220.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">12</text>
+<line x1="120" y1="132" x2="880" y2="132" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<text x="112" y="135.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">16</text>
+<line x1="120" y1="132" x2="120" y2="472" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<line x1="120" y1="472" x2="880" y2="472" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<text x="120" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">PARAMS (M)</text>
+<rect x="220" y="162.49" width="160" height="309.51" fill="#f5f5f5"/>
+<rect x="220" y="162.49" width="160" height="309.51" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="300" y="152.49491875" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">14.56M PARAMS</text>
+<text x="300" y="500" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">VOCAB 50,257</text>
+<text x="300" y="524" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPB 0.8665</text>
+<rect x="620" y="392.22" width="160" height="79.78" fill="#f5f5f5"/>
+<rect x="620" y="392.22" width="160" height="79.78" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1"/>
+<text x="700" y="382.2224" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3.75M PARAMS</text>
+<text x="700" y="500" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">VOCAB 8,192</text>
+<text x="700" y="524" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPB 0.8636</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch13_vocab.html">Open Figure 13 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> The chapter 04 model spends most of its parameters on the
+vocabulary: at width 128 with the 50,257-token GPT-2 table, the token
+embedding and the untied output head are about 12.9M of the 14.56M parameters.
+Can a smaller tokenizer give that budget back?</p>
+<h2>First principles</h2>
+<p>A tokenizer turns text into tokens: integers that index a fixed vocabulary.
+The model looks up each token in an embedding table of shape
+<code>(vocab_size, n_embd)</code>, so token id 7 with <code>n_embd = 128</code> becomes a
+128-number vector. The output head maps the final vector to <code>vocab_size</code>
+logits; softmax turns logits into probabilities, and cross entropy loss is
+<code>-log p(correct token)</code> averaged over positions. A batch of 16 sequences of
+512 tokens has shape <code>(16, 512)</code> and logits <code>(16, 512, 50257)</code>.</p>
+<p>In chapter 04 the vocabulary is 50,257. The embedding table holds
+50,257 x 128 = 6,432,896 parameters; the untied head holds 128 x 50,257 =
+6,432,896 weights plus 50,257 biases, or 6,483,153. The two tables are
+12,916,049 of the 14,564,945 parameters, about 88.7%.</p>
+<p>An 8,192 vocabulary gives most of it back: the embedding holds 8,192 x 128 =
+1,048,576 parameters and the head 1,056,768, so the pair is 2,105,344 and the
+whole model is 3,754,240, 3.9x smaller. Cross entropy per token is not
+comparable between tokenizers, because a token is not a fixed amount of text.
+Bits per byte (BPB) divides nats per token by <code>ln 2</code> and by the measured bytes
+per token, so it scores text rather than token ids.</p>
+<h2>The idea</h2>
+<p>Keep chapter 04's model code and change only the tokenizer. The Config sets
+<code>vocab_size = 8192</code> and <code>tokenizer_path = "data/tokenizer_8k.json"</code>. The BPE
+tokenizer is trained on the corpus by <code>data/prepare_tokenizer.py</code>, starting
+from 256 raw bytes and merging frequent pairs up to 8,192 entries. This is the
+small-vocabulary lesson of TinyStories-top-10k
+(Eldan and Li, 2023): at tiny scale a vocabulary near 10k can work, and the
+parameter savings are large.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Build the tokenizer with <code>python data/prepare_tokenizer.py --vocab-size
+   8192 --out data/tokenizer_8k.json</code>.</li>
+<li>Tokenize the corpus. <code>budget_tokens = 20,000,000</code>, <code>batch_size = 16</code> and
+   <code>context_size = 512</code> still give 16 x 512 = 8,192 tokens per step and 2,441
+   steps.</li>
+<li>Run the same 8-block transformer as chapter 04, now over 8,192 classes.</li>
+<li>Score with BPB using 4.113 bytes per token:</li>
+</ol>
+<pre tabindex="0"><code>loss_per_token = cross_entropy(logits.view(-1, 8192), targets.view(-1))
+bpb            = (loss_per_token / ln 2) / bytes_per_token    # 4.113 here
+</code></pre>
+<p>At step 2,441 the validation loss is 2.46191 nats per token, and
+2.46191 / 0.6931 / 4.113 = 0.8636 BPB.</p>
+<h2>What changed in the code</h2>
+<p>Only <code>smalllm/chapters/ch13_vocab/model.py</code>, Config lines 30-32: <code>vocab_size
+= 8192</code> and <code>tokenizer_path = "data/tokenizer_8k.json"</code>. The model is
+chapter 04's. The training harness tokenizes with the configured tokenizer and
+reads <code>vocab_size</code> from the config, so the embedding, head and cross entropy
+all resize together. Parameters drop from 14,564,945 to 3,754,240.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>3754240</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.8636</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.1607</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>362.7</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>55135.9</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8636 BPB is 0.0029 below the 0.8665 baseline, with 3,754,240 parameters
+against 14,564,945 and 362.7 s against 556.0 s. The gap is larger than the
+0.0008 seed std, but this is one seed against a three-seed mean. Measured
+bytes per token is 4.113 against 4.0701, so the same 20M tokens cover slightly
+more text. What should change the reader's mind: repeated seeds, or a
+comparison at equal bytes seen.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch13_vocab
+</code></pre>
+<p>The recorded row is seed 1, from
+<code>smalllm.core.train --chapter ch13_vocab --seed 1 --device cuda</code>.</p>
+<h2>What to notice</h2>
+<p>The uniform BPB changes from 3.837 to 3.1607 for a reason unrelated to quality.
+A uniform guess over 8,192 tokens costs log2(8,192) = 13 bits per token; over
+50,257 tokens it costs log2(50,257) = 15.62 bits, and the smaller tokenizer's
+tokens average 4.113 bytes against 4.0701. The 8k baseline is
+easier only because its alphabet is smaller.</p>
+<p>Parameter count is the real win: 3.9x smaller at almost identical BPB and
+1.5x faster. The 50,257 table dominates only because <code>n_embd = 128</code> and
+<code>n_layer = 8</code> are small; as width grows, the tables grow linearly while
+attention and MLP costs grow with <code>n_embd^2</code>.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why can't you compare the 0.8636 to 0.8665 using cross entropy per token?</li>
+<li>With <code>vocab_size = 4096</code>, <code>n_embd = 128</code>, and an untied head with bias, how
+   many parameters do the two vocabulary tables hold?</li>
+<li>Where do the 2,441 training steps come from?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> 1. The tokenizers split text into different units: 4.113 bytes
+per token for the 8k table and 4.0701 for GPT-2, with different uniform
+guesses. BPB converts both losses to bits per byte. 2. The embedding holds
+4,096 x 128 = 524,288 parameters and the head 524,288 + 4,096 = 528,384, for
+1,052,672 total. 3. 20,000,000 tokens divided by 16 x 512 = 8,192 tokens per
+step gives 2,441 steps, matching <code>budget_tokens // tokens_per_step</code> in
+<code>smalllm/core/train.py</code>.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch12_shape.html"><span class="dir">Previous</span><span class="ttl">Chapter 12: Width versus depth</span></a>
+<a class="pager-link next" href="ch14_mla.html"><span class="dir">Next</span><span class="ttl">Chapter 14: Latent KV cache (MLA)</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

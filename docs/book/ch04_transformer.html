@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 04: The transformer baseline - smallLM 101</title>
+  <meta name="description" content="What does a complete small GPT-2 look like, and what does it score?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html" aria-current="page"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html" aria-current="page"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 0: Earn the transformer</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">04</span>
+            <h1>The transformer baseline</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch04-transformer-title ch04-transformer-desc">
+        <title id="ch04-transformer-title">The chapter 04 transformer</title>
+        <desc id="ch04-transformer-desc">Data path of the baseline transformer: token ids become embeddings, pass through eight causal blocks, and are projected by the output head to logits and a cross-entropy loss measured in bits per byte.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="148" height="12" rx="2" fill="#f5f5f5"/><text x="110" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">THE TRANSFORMER BASELINE</text>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="64" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="118" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token ids</text>
+<text x="118" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">B x T</text>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="258" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="246" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EMB</text>
+<text x="298" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Embedding</text>
+<text x="298" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tok + pos, d=128</text>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="412" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="428" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+<text x="478" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Transformer</text>
+<text x="478" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">8 blocks, causal</text>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="608" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HEAD</text>
+<text x="658" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Output head</text>
+<text x="658" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">128 -&gt; 50,257</text>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="772" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="786" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="838" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Logits + loss</text>
+<text x="838" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cross entropy, BPB</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Model layer</text>
+<rect x="350" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="388" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+<rect x="526" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="564" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Measured output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch04_transformer.html">Open Figure 04 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> What does a complete small GPT-2 look like, and what does it
+score?</p>
+<h2>First principles</h2>
+<p>The transformer baseline adds what chapter 03 left out: residuals,
+normalization, and a feed-forward block. A token id maps to a 128-number
+embedding plus a position embedding for its place in the 512-token context.
+The sum enters 8 identical blocks. Each block has two sublayers, each reading
+a LayerNorm copy of the stream before a residual add:</p>
+<pre tabindex="0"><code>x = x + attn(ln1(x))
+x = x + mlp(ln2(x))
+</code></pre>
+<p>Attention splits its 128-wide projections into 8 heads of 16 dimensions
+(<code>head_dim = 128 // 8</code>), runs causal scaled dot-product attention in each,
+and concatenates the results. The MLP is 128 -&gt; 512 -&gt; ReLU -&gt; 128. A final
+LayerNorm feeds an output head <code>(128, 50257)</code> with a bias. Softmax over the
+50,257 logits gives the next-token distribution.</p>
+<p>Residual connections and LayerNorm make deep stacks trainable; pre-LayerNorm
+keeps each sublayer input at a predictable scale. This is the decoder-only
+transformer of Vaswani et al. (2017) as used by GPT-2 (Radford et al. 2019):
+<code>vocab_size = 50257</code>, <code>context_size = 512</code>, <code>n_embd = 128</code>, <code>n_head = 8</code>,
+<code>n_layer = 8</code>, <code>dropout = 0.1</code>. The model has 14,564,945 parameters.</p>
+<h2>The idea</h2>
+<p>Build the full small GPT-2 stack: embeddings, 8 pre-norm residual blocks
+(multi-head causal attention plus a 4x ReLU MLP), a final LayerNorm, and an
+untied output head with a bias. Later chapters change one piece of this file
+and are scored against its 0.8665 BPB; chapter 05 first removes the untied
+head and bias.</p>
+<h2>Step by step</h2>
+<p>Batches are <code>batch_size = 16</code> windows of <code>context_size = 512</code>: 8,192 tokens
+per step, so 20,000,000 tokens is 2,441 steps.</p>
+<ol>
+<li>Embed ids <code>(16, 512)</code> with <code>token_embedding</code> and add <code>position_embedding</code>
+   for positions 0 to 511, giving <code>x</code> of shape <code>(16, 512, 128)</code>.</li>
+<li>In each of the 8 blocks, <code>ln1(x)</code> feeds attention. q, k, v reshape to
+   <code>(16, 8, 512, 16)</code>; scores <code>(16, 8, 512, 512)</code> are scaled by
+   <code>1 / sqrt(16)</code>, masked with <code>tril</code>, softmaxed, and mixed with v. The
+   result reshapes to <code>(16, 512, 128)</code>, passes <code>out_proj</code>, and is added to
+   <code>x</code>.</li>
+<li><code>ln2(x)</code> feeds the MLP: 128 -&gt; 512 -&gt; ReLU -&gt; 128, then dropout and a
+   second residual add.</li>
+<li>
+<p>After 8 blocks, <code>ln_f</code> normalizes the stream and <code>lm_head</code> projects to
+   logits <code>(16, 512, 50257)</code>. Cross entropy against shifted targets gives the
+   loss; AdamW updates all parameters.</p>
+<p>x = token_embedding[idx] + position_embedding(arange(T))
+for block in blocks:                # 8 blocks
+    x = x + attn(ln1(x))            # 8 heads, causal
+    x = x + mlp(ln2(x))             # 128 -&gt; 512 -&gt; 128
+logits = lm_head(ln_f(x))           # (B, T, 50257)</p>
+</li>
+</ol>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch04_transformer/model.py</code> is the baseline. <code>Config</code> (lines
+22-28) sets <code>vocab_size = 50257</code>, <code>context_size = 512</code>, <code>n_embd = 128</code>,
+<code>n_head = 8</code>, <code>n_layer = 8</code>, <code>dropout = 0.1</code>. Multi-head attention is lines
+31-61 (head split 51-53, scores and mask 55-57, output projection 61); the
+MLP is lines 64-75 (4x width, line 68); the pre-norm block is lines 78-89.
+<code>LanguageModel</code> (line 92) has embeddings 96-97, blocks 98, final LayerNorm
+99, and <code>lm_head</code> with bias 100. Token embedding holds
+6,432,896 parameters; each block 197,888; head 6,483,153.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB (mean over 3 seeds)</td>
+<td>0.8665</td>
+</tr>
+<tr>
+<td>Val BPB std</td>
+<td>0.0008</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>556.0</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>35962.8</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8665 BPB is the mean over seeds 1, 2, and 3, with std 0.0008. It is 1.2134
+below the chapter 00 unigram floor of 2.0799 and 0.4580 below chapter 01's
+bigram score. Treat later single-seed differences under 0.002 as near this
+noise, and compare only runs with the same split, tokenizer, and budget;
+another corpus or context length defines another baseline.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch04_transformer --seed 1 --device cuda
+</code></pre>
+<p>The row above averages seeds 1, 2 and 3, recorded with
+<code>python scripts/run_chapters.py --chapters ch04_transformer --seeds 1,2,3</code>.</p>
+<h2>What to notice</h2>
+<p>Residual connections and pre-LayerNorm make 8 blocks trainable. Each sublayer
+writes a correction back to the stream, keeping a direct path through the
+stack.</p>
+<p>The 8 heads share one 128-wide q, k, v projection. The reshape
+<code>(B, T, 8, 16)</code> adds no parameters; each head scores on its own 16-dimensional
+subspace, scaled by <code>1 / sqrt(16)</code>, not <code>1 / sqrt(128)</code>.</p>
+<p>Token embedding plus output head is 6,432,896 + 6,483,153 = 12,916,049 of
+14,564,945; the 8 blocks hold 1,583,104. This imbalance is why chapter 05's
+weight tying moves the count so far.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why does the block add <code>attn(ln1(x))</code> to <code>x</code> instead of replacing <code>x</code>?</li>
+<li>For <code>B = 16</code>, <code>T = 512</code>, <code>n_head = 8</code>, what are the q and score shapes,
+   and what scale is applied?</li>
+<li>How many parameters are in token embedding plus output head, and what
+   does chapter 05 change?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> The residual add keeps a direct path through the stack and lets
+each sublayer learn a correction; <code>ln1</code> normalizes only its input, so depth
+is trainable. q has shape <code>(16, 8, 512, 16)</code>, scores <code>(16, 8, 512, 512)</code>, and
+scores are scaled by <code>1 / sqrt(16)</code>. Token embedding plus head is 6,432,896 +
+6,483,153 = 12,916,049; chapter 05 drops the head bias and ties head weight
+to embedding, removing 6,483,153.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch03_attention.html"><span class="dir">Previous</span><span class="ttl">Chapter 03: Single-head causal attention</span></a>
+<a class="pager-link next" href="ch05_tying.html"><span class="dir">Next</span><span class="ttl">Chapter 05: Weight tying</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

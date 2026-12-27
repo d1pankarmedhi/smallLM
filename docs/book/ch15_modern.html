@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 15: The modern tiny stack - smallLM 101</title>
+  <meta name="description" content="Chapters 05 to 11 each measured one change against the chapter 04 baseline. Do the winners still win when they are stacked into one model?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html" aria-current="page"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html" aria-current="page"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 1: Architecture, one change at a time</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">15</span>
+            <h1>The modern tiny stack</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch15-modern-title ch15-modern-desc">
+        <title id="ch15-modern-title">The modern tiny stack</title>
+        <desc id="ch15-modern-desc">Layer stack of the six changes in the chapter 15 model, in forward order: tying, RMSNorm, RoPE, the focal GQA layer, SDPA and SwiGLU, with the measured parameter count and score.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 68,176 L 68,444" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="96" y="132" width="800" height="336" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1"/>
+<line x1="96" y1="188" x2="896" y2="188" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<line x1="96" y1="244" x2="896" y2="244" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<line x1="96" y1="300" x2="896" y2="300" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<line x1="96" y1="356" x2="896" y2="356" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<line x1="96" y1="412" x2="896" y2="412" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<rect x="96" y="300" width="800" height="56" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+<text x="96" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">ONE BLOCK, EIGHT TIMES, IN FORWARD ORDER</text>
+<text x="68" y="156" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FORWARD</text>
+<text x="112" y="163" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">01</text>
+<text x="168" y="165" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Tying</text>
+<text x="880" y="163" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">input embedding = output lm_head weight</text>
+<text x="112" y="219" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">02</text>
+<text x="168" y="221" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">RMSNorm</text>
+<text x="880" y="219" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">ln1, ln2 and ln_f: no mean, no bias</text>
+<text x="112" y="275" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">03</text>
+<text x="168" y="277" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">RoPE</text>
+<text x="880" y="275" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">rotates q and k, cos/sin buffers</text>
+<text x="112" y="331" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">04</text>
+<text x="168" y="333" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">GQA</text>
+<text x="880" y="331" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2 KV heads for 8 query heads</text>
+<text x="112" y="387" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">05</text>
+<text x="168" y="389" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">SDPA</text>
+<text x="880" y="387" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">fused causal attention, is_causal</text>
+<text x="112" y="443" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">06</text>
+<text x="168" y="445" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">SwiGLU</text>
+<text x="880" y="443" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">down(silu(gate(x)) * up(x)), no bias</text>
+<text x="96" y="496" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 7,820,544 / BPB 0.7926 / 328 s / 60,997 TOKENS/S</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Stack layer</text>
+<rect x="249" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="287" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal layer</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch15_modern.html">Open Figure 15 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Chapters 05 to 11 each measured one change against the chapter
+04 baseline. Do the winners still win when they are stacked into one model?</p>
+<h2>First principles</h2>
+<p>Chapter 04 is a plain decoder-only transformer: 8 blocks, width 128, 8
+attention heads of 16 numbers each, a 4x ReLU MLP with hidden width 512,
+LayerNorm before each sublayer, learned position embeddings for 512 positions,
+and an untied output head with bias. A token id looks up a 128-number vector;
+each block mixes positions with attention and transforms each one with the
+MLP; the final LayerNorm and head produce 50,257 logits. Total: 14,564,945
+parameters.</p>
+<p>Six earlier chapters changed one piece each: tying embedding and head (05),
+RMSNorm (06), fused attention (07), SwiGLU (08), RoPE (09), and grouped-query
+attention (11). Their single-change scores were 0.8571, 0.8681, 0.8652,
+0.8379, 0.7999 and 0.8826 against the 0.8665 baseline. Single-change tests hide
+interactions: two changes can share the same job, or one can remove parameters
+another affects.</p>
+<h2>The idea</h2>
+<p>One model, six changes, no new ones. <code>smalllm/chapters/ch15_modern/model.py</code>
+is chapter 04 with the six winning pieces from chapters 05 to 11, the
+LLaMA-style tiny model. The goal is composition: if the changes are
+independent, the stacked model should beat the baseline by more than any
+single change, at fewer parameters. Its delta against chapter 04 is meant to
+be the sum of those six chapters with nothing added on top.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Embed: <code>token_embedding(idx)</code>, shape <code>(B, T, 128)</code>. No position table;
+   position enters inside attention.</li>
+<li>Each of 8 blocks applies RMSNorm then attention: <code>q_proj</code> gives
+   <code>(B, 8, T, 16)</code>; <code>k_proj</code> and <code>v_proj</code> give <code>(B, 2, T, 16)</code> because
+   <code>n_kv_head = 2</code>. Rotate <code>q</code> and <code>k</code> with RoPE, repeat each key/value head 4
+   times to <code>(B, 8, T, 16)</code>, and call
+   <code>F.scaled_dot_product_attention(q, k, v, dropout_p, is_causal=True)</code>.
+   Project back and add to the stream.</li>
+<li>Apply RMSNorm and SwiGLU: <code>down(silu(gate(h)) * up(h))</code>, where <code>h</code> has width
+   <code>swiglu_hidden(128) = 344</code>. Add to the stream.</li>
+<li>Apply final RMSNorm and the tied head, which has no bias. Logits have shape
+   <code>(B, T, 50257)</code>.</li>
+</ol>
+<pre tabindex="0"><code>h  = x
+q  = rope(q_proj(h))                  # (B, 8, T, 16)
+k  = rope(k_proj(h))                  # (B, 2, T, 16)
+k, v = repeat(k, 4), repeat(v, 4)     # (B, 8, T, 16)
+x  = x + out_proj(sdpa(q, k, v, is_causal=True))
+m  = rmsnorm(x)
+x  = x + down(silu(gate(m)) * up(m))  # hidden width 344
+</code></pre>
+<h2>What changed in the code</h2>
+<p>All in <code>smalllm/chapters/ch15_modern/model.py</code>. Tied head:
+<code>lm_head.weight = token_embedding.weight</code>, line 205, with no bias.
+RMSNorm: lines 78-93. SDPA with <code>is_causal=True</code>: attention class lines
+96-161, call at lines 156-158. SwiGLU: <code>swiglu_hidden</code> lines 41-45, module
+lines 164-174, width 344. RoPE: lines 47-64, applied at lines 146-147. GQA:
+<code>n_kv_head = 2</code> at line 73, smaller <code>k_proj</code> and <code>v_proj</code> at lines 108-109.
+Parameters fall from 14,564,945 to 7,820,544. Tying saves 6,483,153 of the
+6,744,401; GQA removes 196,608, RoPE 65,536, RMSNorm 2,176, and SwiGLU adds
+3,072 (384 per layer).</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>7820544</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.7926</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>327.8</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>60996.7</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.7926 is 0.0739 below the 0.8665 baseline with 7,820,544 parameters against
+14,564,945, and finishes in 327.8 s against 556.0 s (60,996.7 tokens/s against
+35,962.8). It beats the best single change, RoPE's 0.7999, at half the
+parameters. The single-change deltas sum to -0.0882, predicting 0.7783, so the
+stack lands 0.0143 above that sum: the pieces interact rather than add. What
+should change the reader's mind: other seeds, or a larger width or longer
+budget.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch15_modern
+</code></pre>
+<p>The recorded row is seed 1, from
+<code>smalllm.core.train --chapter ch15_modern --seed 1 --device cuda</code>.</p>
+<h2>What to notice</h2>
+<p>Most of the reduction is tying: removing one 50,257 x 128 matrix
+plus the head bias saves 6,483,153 parameters, 96% of the drop. GQA, RoPE and
+RMSNorm save much less, SwiGLU costs a little.</p>
+<p>The 344 width comes from <code>swiglu_hidden</code>: <code>round_up_8(8 * n_embd / 3)</code>, so
+<code>8 * 128 / 3 = 341.33</code> rounds up to 344. That matches SwiGLU's parameter count
+to the 4x ReLU MLP's, so the 0.0286 gain in chapter 08 is not just extra
+parameters. RMSNorm alone scored 0.8681, about two seed std from baseline, so
+it is close to neutral.</p>
+<p>GQA and RoPE share tensors: RoPE rotates <code>q</code> (8 heads) and <code>k</code> (2 heads) with
+the same angles, then <code>k</code> is repeated 4 times before attention. The KV cache
+is 4x smaller, and the learned position table is gone.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Which change saves the most parameters, and how many?</li>
+<li>With <code>n_kv_head = 2</code>, <code>n_head = 8</code> and <code>head_dim = 16</code>, how many parameters
+   do <code>k_proj</code> and <code>v_proj</code> hold per layer, against chapter 04?</li>
+<li>Why does <code>swiglu_hidden(128)</code> return 344?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> 1. Tying, which removes a 50,257 x 128 matrix and the head bias:
+6,483,153 parameters. 2. Each projection is 128 x 32 = 4,096 weights, so 8,192
+for the pair; chapter 04 had 32,768, so GQA removes 24,576 per layer, 196,608
+over 8 layers. 3. <code>8 * 128 / 3 = 341.33</code>; the helper rounds up to the
+next multiple of 8, 344, so the three SwiGLU projections roughly match the 4x
+ReLU MLP's count.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch14_mla.html"><span class="dir">Previous</span><span class="ttl">Chapter 14: Latent KV cache (MLA)</span></a>
+<a class="pager-link next" href="ch16_schedule.html"><span class="dir">Next</span><span class="ttl">Chapter 16: Initialization and learning-rate schedule</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

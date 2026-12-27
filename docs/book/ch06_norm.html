@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 06: RMSNorm - smallLM 101</title>
+  <meta name="description" content="Does normalization need the mean subtraction and the bias?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html" aria-current="page"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html" aria-current="page"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 1: Architecture, one change at a time</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">06</span>
+            <h1>RMSNorm</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch06_norm-title ch06_norm-desc">
+        <title id="ch06_norm-title">RMSNorm</title>
+        <desc id="ch06_norm-desc">The chapter 06 RMSNorm flow: an input vector is squared and averaged, passed through rsqrt plus eps, and scaled by a learned per-dimension gain with no mean subtraction and no bias, giving 14,562,769 parameters and 0.8681 BPB.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="232" height="12" rx="2" fill="#f5f5f5"/><text x="152" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">RMSNORM: 14,562,769 PARAMS / BPB 0.8681</text>
+<path d="M 240,288 L 280,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 460,288 L 500,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,288 L 720,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="60" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="252" width="180" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="68" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="80" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="150" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Input x</text>
+<text x="150" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">activations</text>
+<rect x="280" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="252" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="288" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="302" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RMS</text>
+<text x="370" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mean of squares</text>
+<text x="370" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mean(x^2)</text>
+<rect x="500" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="252" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="508" y="258" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="526" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RSQRT</text>
+<text x="590" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">rsqrt + eps</text>
+<text x="590" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1/sqrt(ms + eps)</text>
+<rect x="720" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="252" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="728" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="744" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GAIN</text>
+<text x="810" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scale by g</text>
+<text x="810" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no mean, no bias</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Norm step</text>
+<rect x="339" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="377" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch06_norm.html">Open Figure 06 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Does normalization need the mean subtraction and the bias?</p>
+<h2>First principles</h2>
+<p>Normalization keeps the scale of activations predictable from layer to layer.
+LayerNorm takes a vector <code>x</code> of length 128, subtracts its mean, divides by
+the square root of its variance plus <code>eps</code>, then multiplies by a learned
+weight and adds a learned bias, both of length 128. That is 256 learned
+parameters per norm. RMSNorm keeps only the rescaling. It divides by the root
+mean square, <code>sqrt(mean(x^2) + eps)</code>, multiplies by a learned weight of
+length 128, and drops the mean subtraction and the bias. In formula form:</p>
+<pre tabindex="0"><code>LayerNorm: y = (x - mean(x)) / sqrt(var(x) + eps) * w + b
+RMSNorm:   y = x / sqrt(mean(x^2) + eps) * w
+</code></pre>
+<p>The chapter 04 baseline has 17 LayerNorms: two in each of 8 blocks (before
+attention and before the MLP) plus one final norm. Each RMSNorm removes one
+128-wide bias, so 17 x 128 = 2,176 parameters disappear. Parameters fall from
+14,564,945 to 14,562,769. The model is otherwise identical: 8 layers, 8
+heads, width 128, context 512.</p>
+<h2>The idea</h2>
+<p>Replace every <code>nn.LayerNorm</code> in the chapter 04 baseline with <code>RMSNorm</code>, from
+Zhang and Sennrich (2019). LayerNorm centers and scales; RMSNorm only
+rescales. The job of normalization is to keep the input to each sublayer at a
+usable scale, and the paper reported that the simpler rescaling is just as
+good. Removing the mean and bias saves arithmetic and parameters. RMSNorm is
+the normalization used in Llama, Gemma, and Qwen.</p>
+<h2>Step by step</h2>
+<ol>
+<li>At each of the 17 norm layers, the incoming tensor has shape <code>(B, T, 128)</code>.
+   <code>RMSNorm</code> casts it to float32, computes the mean of squares over the last
+   axis with <code>keepdim=True</code>, adds <code>eps = 1e-6</code>, and takes <code>rsqrt</code> (one over
+   the square root). The scale has shape <code>(B, T, 1)</code>.</li>
+<li>Multiply the float32 input by that scale and by the learned weight of
+   shape <code>(128,)</code>. The result is cast back to the input dtype. Each 128-wide
+   vector is rescaled by one number and then stretched per dimension by the
+   learned weight.</li>
+<li>In the block, <code>ln1</code> is applied before attention and <code>ln2</code> before the MLP,
+   exactly as in chapter 04. The final <code>ln_f</code> is applied before <code>lm_head</code>.</li>
+<li>
+<p>Train with the same harness. The output is the same shape: logits
+   <code>(B, T, 50257)</code>.</p>
+<p>x32 = x.float()
+scale = rsqrt(mean(x32^2, dim=-1, keepdim=True) + 1e-6)
+y = x32 * scale * weight       # weight shape (128,), initialized to ones</p>
+</li>
+</ol>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch06_norm/model.py</code> defines <code>RMSNorm</code> at lines 30-45. The
+constructor at lines 37-40 stores <code>eps = 1e-6</code> and a parameter <code>weight</code> of
+ones; the forward pass at lines 42-45 does the float32 mean-square, <code>rsqrt</code>,
+and rescale. The three replacements are at line 98 (<code>ln1</code>), line 100 (<code>ln2</code>),
+and line 116 (<code>ln_f</code>). Because <code>RMSNorm</code> has no bias, <code>_init_weights</code> also
+needs an explicit branch at lines 128-129 to keep the weight at ones. Config
+(lines 21-27) is unchanged from chapter 04.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14562769</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.8681</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>571.0</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>35021.5</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8681 BPB is 0.0016 above chapter 04's 0.8665. That is about twice the
+baseline seed noise of +- 0.0008, from one seed (seed 1), so it does not show
+that RMSNorm harms quality. The change does show a simpler layer: 2,176
+fewer parameters and no mean or bias computation. A multi-seed run would tell
+whether the small gap is real; on one seed, RMSNorm does not improve BPB, and
+it does not clearly worsen it.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch06_norm --seed 1 --device cuda
+</code></pre>
+<h2>What to notice</h2>
+<p>The saving is in parameters and operations, not measured wall time. This run
+took 571.0 s at 35,021.5 tokens/s against chapter 04's 556.0 s at 35,962.8
+tokens/s. The two runs used separate single seeds; this measurement does not
+show a speed win.</p>
+<p>The float32 cast is deliberate. Under mixed-precision training the input can
+be float16; computing <code>mean(x^2)</code> in float16 can lose range or precision.
+The code lifts x to float32 for the reduction, then returns the result in the
+input dtype. <code>eps = 1e-6</code> keeps the square root safe when a vector is all
+zeros.</p>
+<p>Normalization keeps the residual stream at a predictable scale before each
+sublayer. RMSNorm keeps that job and drops the centering step. That a model
+without centering still trains and scores close to the LayerNorm baseline is
+the point of the chapter.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Which two operations does RMSNorm remove from LayerNorm?</li>
+<li>How does the parameter count change from chapter 04, and why 2,176?</li>
+<li>Why does <code>RMSNorm.forward</code> compute in float32 and return <code>x.dtype</code>?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> RMSNorm removes the mean subtraction and the learned bias; it
+keeps the root-mean-square rescaling and the per-dimension weight. Seventeen
+norms each lose a 128-wide bias, so 17 x 128 = 2,176 parameters disappear and
+14,564,945 drops to 14,562,769. The float32 computation keeps the square,
+mean, and reciprocal square root stable under mixed precision; the cast back
+preserves the dtype the surrounding model expects.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch05_tying.html"><span class="dir">Previous</span><span class="ttl">Chapter 05: Weight tying</span></a>
+<a class="pager-link next" href="ch07_sdpa.html"><span class="dir">Next</span><span class="ttl">Chapter 07: Fused scaled dot-product attention</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 23: The KV cache - smallLM 101</title>
+  <meta name="description" content="Generation in chapters 04 to 19 is naive: for every new token the whole window is run through the model again. Which part is repeated?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html" aria-current="page"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html" aria-current="page"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 3: Inference</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">23</span>
+            <h1>The KV cache</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch23-kv-cache-title ch23-kv-cache-desc">
+        <title id="ch23-kv-cache-title">The KV cache</title>
+        <desc id="ch23-kv-cache-desc">Prompt tokens pass through one prefill forward over T tokens, their keys and values are stored per layer in the KV cache, and each decode step appends one new token and samples the next; the loop matches chapter 04 greedy output exactly.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="168" width="904" height="160" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="172" width="236" height="12" rx="2" fill="#f5f5f5"/><text x="154" y="181" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PREFILL ONCE, DECODE ONE TOKEN AT A TIME</text>
+<path d="M 192,260 L 224,260" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,260 L 404,260" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,260 L 584,260" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,260 L 764,260" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 838,296 L 838,376 Q 838,384 830,384 L 666,384 Q 658,384 658,376 L 658,296" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="732" y="364" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="748" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOP</text>
+<rect x="44" y="224" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="224" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="230" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="64" y="239" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="118" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Prompt tokens</text>
+<text x="118" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">T tokens</text>
+<rect x="224" y="224" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="224" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="230" width="44" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="254" y="239" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PREFILL</text>
+<text x="298" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Prefill</text>
+<text x="298" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one forward over T</text>
+<rect x="404" y="224" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="224" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="412" y="230" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="430" y="239" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+<text x="478" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">KV cache</text>
+<text x="478" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">K, V per layer</text>
+<rect x="584" y="224" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="224" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="230" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="612" y="239" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DECODE</text>
+<text x="658" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Decode step</text>
+<text x="658" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1 token, append</text>
+<rect x="764" y="224" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="224" width="148" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="772" y="230" width="40" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="792" y="239" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SAMPLE</text>
+<text x="838" y="264" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample next</text>
+<text x="838" y="280" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">new token</text>
+<text x="480" y="448" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Greedy tokens match chapter 04 exactly; the model math is unchanged.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Prompt input</text>
+<rect x="254" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Step</text>
+<rect x="349" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="387" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">KV cache (focal)</text>
+<rect x="509" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="547" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Sampled token</text>
+<line x1="653" y1="542" x2="681" y2="542" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<text x="691" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Decode loop</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch23_kv_cache.html">Open Figure 23 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Generation in chapters 04 to 19 is naive: for every new token the
+whole window is run through the model again. Which part is repeated?</p>
+<h2>First principles</h2>
+<p>Generation predicts one token at a time. The model takes ids (B, T), T at most
+<code>context_size = 512</code>, and embeds them to (B, T, 128). Each of 8 blocks computes
+a query, key and value per position, each (B, 8, T, 16) (8 heads of width 16).
+Query i scores key j as <code>q_i . k_j / sqrt(16)</code>, masked so i sees only j &lt;= i;
+softmax turns scores into weights over the values. The output head maps hidden
+states to 50257 logits per position, one score per token.</p>
+<p><code>generate_naive</code> reruns the window each step: feed the last 512 tokens, take
+<code>logits[:, -1, :]</code>, sample, append, repeat. For the benchmark's 8-token prompt
+and 100 new tokens (context 128), it runs windows of length 8..107, 5750 token
+positions. The causal mask makes position i depend only on tokens 0..i, so
+appending cannot change earlier keys and values.</p>
+<h2>The idea</h2>
+<p>Cache past keys and values per layer. Prefill the prompt once, then run one
+token per step, appending its k and v to the cache so attention reads the
+stored history. Per-token cost stops growing with context, and projected
+positions grow linearly with output length. This is the attention cache of the
+original transformer decoder (Vaswani et al. 2017).</p>
+<h2>Step by step</h2>
+<ol>
+<li>Prefill: prompt (B, L), with B = 1, L = 8 in the benchmark.
+   <code>forward_with_cache(idx, None, start_pos=0)</code> uses positions <code>arange(0, L)</code>,
+   builds q, k, v of shape (B, 8, L, 16) per block, masks with <code>tril[:L, :L]</code>,
+   and returns <code>new_cache = (k, v)</code>. Logits are (B, L, 50257); <code>cache_pos = L</code>.</li>
+<li>Decode: while <code>cache_pos &lt; 512</code>, call <code>forward_with_cache(idx_next, cache,
+   start_pos=cache_pos)</code> with <code>idx_next</code> of shape (B, 1). Position embedding
+   uses <code>cache_pos</code>, not 0. New k and v of shape (B, 8, 1, 16) append along dim
+   2, giving (B, 8, cache_pos + 1, 16); 100 new tokens is 107 positions
+   against 5750.</li>
+<li>Mask: S = cache_pos + 1 keys, T = 1 query. Take the last T rows of the
+   S x S lower triangle, <code>tril[:S, :S][-T:, :]</code>; for T = 1 it sees all keys
+   0..S-1. Scores <code>q @ k^T</code> are (B, 8, 1, S), scaled by <code>1 / sqrt(16)</code>.</li>
+<li>At <code>cache_pos == context_size</code>, re-prefill the last 512 tokens with
+   <code>start_pos = 0</code> and reset <code>cache_pos</code>.</li>
+</ol>
+<pre tabindex="0"><code class="language-text">logits, cache = model.forward_with_cache(prompt, None, start_pos=0)
+pos = prompt.shape[1]
+for step in range(max_new_tokens - 1):
+    next_id = sample(logits[:, -1, :])
+    tokens = cat([tokens, next_id], dim=1)
+    if pos &gt;= context_size:
+        window = tokens[:, -context_size:]
+        logits, cache = model.forward_with_cache(window, None, start_pos=0)
+        pos = window.shape[1]
+    else:
+        logits, cache = model.forward_with_cache(next_id, cache, start_pos=pos)
+        pos += 1
+</code></pre>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch23_kv_cache/model.py</code>, same modules and parameter names as
+chapter 04. <code>CausalSelfAttention.forward</code> (lines 49-73) accepts <code>kv_cache</code>,
+concatenates past k and v (lines 57-58), returns <code>new_cache</code> (line 59), and
+builds the mask (line 66). <code>forward_with_cache</code> (lines 140-163) sets positions
+from <code>start_pos</code> (line 153); <code>generate</code> (lines 165-208) prefills at line 182,
+decodes at lines 203-205, and rolls the window at lines 195-201. Training
+passes <code>kv_cache=None</code> (line 132).</p>
+<h2>Result</h2>
+<p>Identical to chapter 04 by design (same model, different generation path), so
+there is no chapter JSON: this row is not measured yet. The gain is faster
+generation, measured by the generation path (<code>scripts/bench_generation.py</code>,
+<code>results/inference_bench.json</code>), not by BPB. The chapter 04 row, from
+<code>results/ch04_transformer.json</code>:</p>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB (3 seeds)</td>
+<td>0.8665 +- 0.0008</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>556.0</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>On CPU with the small config (<code>vocab_size = 50257</code>, <code>context_size = 128</code>,
+<code>n_embd = 64</code>, <code>n_head = 4</code>, <code>n_layer = 2</code>), random seed-1337 weights, an
+8-token prompt, greedy decoding and 100 new tokens, the naive path takes
+8.0851 ms/token (123.68 tokens/s). The cached path takes 4.4249 ms/token
+(225.99 tokens/s), about 1.8x faster, with matching greedy tokens.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch23_kv_cache
+</code></pre>
+<h2>What to notice</h2>
+<p>The cache stores activations, not parameters, so parameter count stays 14564945
+and training is unchanged; the table is chapter 04's.</p>
+<p>Decode passes <code>start_pos=cache_pos</code> so position embedding uses the absolute
+place; passing 0 would reset later tokens to the start. For T = 1 the mask
+allows all S keys; a T-by-T mask has the wrong shape and hides history.</p>
+<p>Even with 53.7x fewer token positions (107 against 5750), speedup is 1.8x: on
+CPU, batch 1, two layers and width 64, Python overhead and small matmuls
+dominate. At <code>cache_pos == context_size</code>, the window roll re-prefills 512
+tokens.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why can a cached decode step run on one token?</li>
+<li>A 20-token prompt generates 10 tokens, context 512. How many positions do
+   the naive and cached paths process?</li>
+<li>For T = 1 and S = 300 cached keys, what is the score shape and which mask
+   rows are used?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>Earlier hidden states and their keys and values depend only on tokens up
+   to their position; the new token cannot change them, so only its q, k and v
+   are new.</li>
+<li>Naive windows have lengths 20..29, summing to 245 positions; cached runs
+   one prefill of 20 plus 9 decodes, 29.</li>
+<li>Scores are (8, 1, 300); the mask is the last row of the 300 x 300 lower
+   triangle, all True, so query 299 sees keys 0..299.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch22_regularization.html"><span class="dir">Previous</span><span class="ttl">Chapter 22: Dropout and weight decay</span></a>
+<a class="pager-link next" href="ch24_static_cache.html"><span class="dir">Next</span><span class="ttl">Chapter 24: A static preallocated cache</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

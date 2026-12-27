@@ -6,41 +6,119 @@
 by storing them at 8 or 4 bits instead of 32, and what does that cost in
 prediction quality?
 
-**What changed:** `smalllm/chapters/ch28_quantization/model.py` adds
-`QuantizedLinear` (lines 35-72), which stores a linear layer's weight as int8
-(or int4-range values kept in an int8 tensor) with one float32 absmax scale
-per output row, and dequantizes the weight inside `forward`. `quantize_model`
-(lines 83-95) swaps every `nn.Linear` inside the transformer blocks for
-`QuantizedLinear`. The token and position embeddings and the output head stay
-in float32, so the table shows exactly how many bytes live in the layers that
-can be quantized. There is no training and no calibration.
+## First principles
 
-**Why it works:** Symmetric per-row quantization divides each output row by
-its own largest magnitude divided by qmax (127 for 8 bits, 7 for 4 bits) and
-rounds to the nearest integer, so the scale adapts to each row's range. The
-cost is rounding error, small at 8 bits and much larger at 4 bits. Nothing
-here is trained: a checkpoint trained in float32 is quantized after the fact,
-which is why it is called post-training quantization.
+A float32 parameter takes 4 bytes. The default model has 14,564,945
+parameters, so its weights occupy 14,564,945 x 4 = 58,259,780 bytes. Outside
+the blocks sit the token embedding (6,432,896 values), position embedding
+(65,536) and output head (6,432,896 weights plus a 50,257 bias). The 8 blocks
+hold 1,583,104 parameters, 1,572,864 of them weights in 48 linear layers.
 
-**Result:** not measured yet. There is no `results/ch28_quantization.json` in
-the repository and no trained-checkpoint BPB numbers to quote, so no values
-are shown here. The row is measured by running `run.py` on a trained
-checkpoint: it evaluates the same weights at fp32, int8 and int4 and reports
-the weight bytes and val BPB of each variant, then writes
-`results/ch28_quantization_seed1337.json`. The weights measured are the
-chapter 04 default model, whose row in `results/ch04_transformer.json` is
-Params 14564945 and Val BPB 0.8665.
+Each linear layer stores a matrix `(out_features, in_features)`; each row is
+one dot product. Eight bits cuts a weight to one quarter, 4 bits
+to one eighth. Rounding every weight fails because rows differ in scale: a
+row with absmax 0.01 would round to zero sharing a scale with a row of absmax
+2.0. Symmetric per-row quantization uses
+`scale = absmax(row) / qmax`, with `qmax` 127 for 8 bits and 7 for 4 bits,
+stores `q = clamp(round(w / scale), -qmax, qmax)`, and rebuilds
+`w_hat = q x scale`. Loss is rounding error of at most half a step; the 4-bit
+step is 127 / 7 = 18.1 times coarser.
 
-**Run it:**
+## The idea
+
+Keep the finished float32 model and swap the linear layers inside the blocks
+for `QuantizedLinear`. Each stores int8 values and one float32 absmax scale
+per output row, dequantizing inside `forward`. Nothing is retrained and
+there is no calibration: this is post-training quantization. Embeddings,
+LayerNorm, output head and biases stay float32, so the byte count shows how
+much storage lives in quantizable layers.
+
+## Step by step
+
+1. Build the default model, optionally loading a float32 checkpoint.
+2. `quantize_model` walks `model.blocks`; `_replace_linears` swaps each
+   `nn.Linear` for `QuantizedLinear(linear, bits)`. Layers outside the blocks
+   are untouched.
+3. In the constructor set `qmax = (1 << (bits - 1)) - 1`,
+   `row_absmax = weight.abs().amax(dim=1).clamp(min=1e-8)` and
+   `scale = row_absmax / qmax`, then store
+   `qweight = round(weight / scale[:, None]).clamp(-qmax, qmax)` as int8;
+   bias stays float32.
+4. In `forward`, rebuild
+   `weight = qweight.to(x.dtype) * scale.to(x.dtype)[:, None]` and call
+   `F.linear(x, weight, bias)`.
+5. `run.py` evaluates fp32, int8 and int4 from deep copies with
+   `weight_bytes` and val BPB.
+
+```
+qmax = 127 for 8 bits, 7 for 4 bits
+scale[row] = max(abs(weight[row])) / qmax
+qweight = round(weight / scale) clamped to [-qmax, qmax]
+weight_hat = qweight * scale        # inside forward
+```
+
+For the row `[0.5, -1.0, 0.2, 0.0]`, 8 bits stores `[64, -127, 25, 0]` and
+rebuilds `[0.5039, -1.0, 0.1969, 0.0]`; 4 bits stores `[3, -7, 1, 0]` and
+rebuilds `[0.4286, -1.0, 0.1429, 0.0]`.
+
+## What changed in the code
+
+In `smalllm/chapters/ch28_quantization/model.py`, `QuantizedLinear` (lines
+35-72) quantizes in its constructor and dequantizes in `forward` (lines
+69-72). `_replace_linears` (lines 75-80) is the recursive swap, and
+`quantize_model` (lines 83-95) applies it only to `model.blocks`. The config
+(lines 26-32) is chapter 04's: vocab_size 50257, context_size 512, n_embd 128,
+n_head 8, n_layer 8, giving 48 quantized linears. `run.py`'s `weight_bytes`
+charges `bits` per quantized weight, 32 bits per row scale, and 4 bytes per
+remaining float32 parameter.
+
+## Result
+
+not measured yet. There is no `results/ch28_quantization.json` and no
+trained-checkpoint BPB numbers to quote. On a trained checkpoint, `run.py`
+evaluates the same weights at fp32, int8 and int4, reports weight bytes and
+val BPB, and writes `results/ch28_quantization_seed1337.json`. The weights
+are chapter 04's default model: Params 14564945 and Val BPB 0.8665 in
+`results/ch04_transformer.json`.
+
+Storage follows from the default config and `weight_bytes`: fp32 is
+58,259,780 bytes, int8 53,578,052 bytes, int4 52,791,620 bytes, saving 8.0%
+and 9.4%. Only the 1,572,864 block-linear weights are quantized; embeddings
+and head hold 12,931,328 float32 values.
+
+## Run it
 
 ```sh
 python -m smalllm.chapters.ch28_quantization.run --corpus data/tinystories_valid.txt --checkpoint path.pt
 ```
 
-Without `--checkpoint` the script keeps the random initialization and says so;
-its BPB then sits near the uniform baseline, which measures the quantization
-code but not the quality cost on a trained model.
+Without `--checkpoint` it keeps random initialization and says so; its BPB
+sits near the uniform baseline, testing the quantization code, not the
+quality cost.
 
-**What to notice:** The comparison to watch is bytes saved per BPB lost,
-against the 0.8665 fp32 score of the same checkpoint. Until the script has
-been run on a trained checkpoint, this chapter has no measured BPB to report.
+## What to notice
+
+The saving is small because embeddings and the output head stay float32; the
+head alone is larger than all 48 block linears, so only 10.8% of parameters
+are quantized.
+
+The int4 variant does not pack two values per byte. `qweight` is an int8
+tensor with values in `[-7, 7]`, so resident memory stays one byte per weight;
+`weight_bytes` charges 0.5 bytes per int4 weight, the size after packing,
+which this chapter does not implement.
+
+Dequantization happens in `forward`, so this saves storage but not necessarily
+time. Watch bytes saved per BPB lost against 0.8665; until
+`run.py` runs on a trained checkpoint, there is no measured BPB.
+
+## Check yourself
+
+1. Why is the int8 saving only 8.0% when 8-bit storage is one quarter the size
+   of 32-bit storage?
+2. A weight row has absmax 2.0. With 8-bit per-row quantization, what is the
+   scale and the reconstructed largest weight?
+
+**Answers.** Only 1,572,864 of 14,564,945 parameters (10.8%) are block
+linear weights; the rest are float32 embeddings, head, LayerNorm and biases,
+so saving 75% there is about 8% overall. The scale is 2.0 / 127,
+about 0.01575; the largest weight stores as 127 and rebuilds to 2.0.

@@ -5,23 +5,61 @@
 **Question:** The vocabulary is 50,257 tokens wide. How much of the model is
 just that one matrix?
 
-**What changed:** One change against chapter 04, in
-`smalllm/chapters/ch05_tying/model.py`: the output head has no bias
-(line 107) and then shares its weight matrix with the token embedding
-(line 112):
+## First principles
 
-    self.lm_head.weight = self.token_embedding.weight
+Two learned matrices touch every token id. The input embedding
+`token_embedding` has shape `(50257, 128)`: row t is the vector for token t
+when it enters the model. The output head `lm_head` has shape `(50257, 128)`
+plus a bias of 50,257 values: row t scores token t as the next prediction.
+Kept separate, the head alone costs 6,432,896 weights plus 50,257 biases:
+6,483,153 of the 14,564,945 parameters, or 44.5 percent.
 
-Both names now point at the same Parameter object, which removes 6,483,153
-parameters from the count.
+The input and output vocabularies are the same 50,257 tokens, so both encode
+the same objects. Tying them makes one vector do both jobs: input lookup reads
+row t, and the output logit is the dot product of the final hidden vector
+with that same row. The bias is dropped so the whole head is shared. This is
+Press and Wolf (2017), and it is what GPT-2 and nanoGPT do.
 
-**Why it works:** A token has one learned vector, and the same vector makes
-sense as the input lookup and as the output scoring row. Tying halves the
-vocabulary parameters and regularizes rare tokens, whose input and output
-vectors now train together. This is Press and Wolf (2017), and it is what
-GPT-2 and nanoGPT actually do.
+## The idea
 
-**Result:**
+One change against chapter 04: drop the output-head bias and assign
+`lm_head.weight = token_embedding.weight`. Both names point at the same
+Parameter, so the embedding matrix is counted and trained once, and gradients
+from input lookup and output projection accumulate in it. The transformer is
+otherwise unchanged: `n_layer = 8`, `n_head = 8`, `n_embd = 128`,
+`context_size = 512`. Tying cuts the count from 14,564,945 to 8,081,792 and
+regularizes rare tokens, whose input and output vectors train together.
+
+## Step by step
+
+1. Build the same model as chapter 04. `token_embedding` has shape
+   `(50257, 128)`.
+2. Create `lm_head` as `nn.Linear(128, 50257, bias=False)` (line 107). It has
+   a weight of shape `(50257, 128)` and no bias.
+3. Initialize both modules with the shared init at line 108.
+4. Assign `self.lm_head.weight = self.token_embedding.weight` at line 112.
+   Both attributes now reference the same Parameter. The parameter count
+   drops by the head weight 6,432,896 and its bias 50,257, a total of
+   6,483,153.
+5. Forward as before: ids -> embedding -> 8 blocks -> final LayerNorm ->
+   `lm_head`. For token t, input vector and output row are the same 128
+   numbers.
+
+    head = Linear(n_embd, vocab_size, bias=False)   # (50257, 128), no bias
+    head.weight = token_embedding.weight            # same Parameter object
+    logits = h @ head.weight.T                      # no + bias
+
+## What changed in the code
+
+`smalllm/chapters/ch05_tying/model.py` is chapter 04 with two edits. Line 107
+adds `bias=False` to `lm_head`; line 112 assigns the embedding weight to the
+head. `Config` (lines 28-34) keeps the baseline values, and the rest of the
+file matches chapter 04, including the 8 pre-norm blocks and final LayerNorm.
+The docstring (lines 8-12) records the reinvestment option: at `n_layer = 40`
+the model has 14,414,208 parameters and at `n_layer = 41` it has 14,612,096,
+the closest match to the untied 14,564,945. The default keeps `n_layer = 8`.
+
+## Result
 
 | Field | Value |
 |---|---|
@@ -32,13 +70,44 @@ GPT-2 and nanoGPT actually do.
 | Train tokens/s | 37460.5 |
 | Device | Tesla T4 |
 
-**Run it:**
+0.8571 BPB is 0.0094 below chapter 04's 0.8665 with 8,081,792 parameters
+instead of 14,564,945. It is a single seed (seed 1), while the baseline uses
+3 seeds with std 0.0008; the gap is larger than the baseline noise, though
+one run cannot separate seed variation from the change. Spending the freed
+parameters on more layers is a separate experiment. A parameter-matched test
+at `n_layer = 41` or a multi-seed run is the next check.
+
+## Run it
 
 ```sh
 python -m smalllm.core.train --chapter ch05_tying --seed 1 --device cuda
 ```
 
-**What to notice:** 0.8571 BPB is 0.0094 below chapter 04's 0.8665, with
-8081792 parameters instead of 14564945. The default here keeps the chapter 04
-depth, so the saving is mostly parameters; the docstring notes that spending
-the freed budget on more layers is a separate choice.
+## What to notice
+
+The default does not reinvest the saved parameters. Tying frees 6,483,153
+parameters while keeping 8 layers, so the result table measures tying at
+smaller size, not equal parameter count. The docstring's `n_layer = 41` is
+the closest equal-size design.
+
+Tying regularizes rare tokens through shared gradients: a token that appears
+once gets one embedding vector updated both when read as input and when
+scored as next token. The 0.8571 BPB is consistent with that, though this run
+does not isolate rare-token effects.
+
+The saving is in the vocabulary, not the blocks: blocks cost 197,888 each,
+while the head and its bias cost 6,483,153. The bias is removed so nothing
+per-token remains outside the shared matrix.
+
+## Check yourself
+
+1. Why is the output-head bias removed along with tying the weights?
+2. How many parameters does tying remove, and what are the two terms?
+3. After tying, do the input and output vectors for a token ever differ?
+
+**Answers.** A separate bias would add 50,257 per-token parameters not shared
+with the embedding, so the head uses `bias=False`; only the weight matrix is
+tied. Tying removes 6,432,896 head weights and 50,257 biases, a total of
+6,483,153, leaving 8,081,792. One token has one shared vector, but the two
+uses differ: lookup adds it to the stream, while output scoring dots it with
+the final hidden state, and gradients from both accumulate in that vector.

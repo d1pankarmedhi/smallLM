@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 18: Precision and speed under the hood - smallLM 101</title>
+  <meta name="description" content="Training cost is hours of GPU time. Where does the time and memory go on real hardware, and which changes buy speed without touching math?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html" aria-current="page"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html" aria-current="page"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">18</span>
+            <h1>Precision and speed under the hood</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch18-precision-title ch18-precision-desc">
+        <title id="ch18-precision-title">One fused qkv matmul</title>
+        <desc id="ch18-precision-desc">The hidden state of width 128 passes through one fused linear projection to width 384, is split into q, k, and v, and reaches attention with the same logits as chapter 04; fused AdamW and a val BPB of 0.8659 are noted.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="180" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="184" width="124" height="12" rx="2" fill="#f5f5f5"/><text x="98" y="193" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE FUSED QKV MATMUL</text>
+<path d="M 240,272 L 280,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 460,272 L 500,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,272 L 720,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="60" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="236" width="180" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="68" y="242" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="82" y="251" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ACT</text>
+<text x="150" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hidden h</text>
+<text x="150" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">B x T x 128</text>
+<rect x="280" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="236" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="288" y="242" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="306" y="251" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FUSED</text>
+<text x="370" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fused linear</text>
+<text x="370" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">128 -&gt; 3 x 128</text>
+<rect x="500" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="236" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="508" y="242" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="526" y="251" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SPLIT</text>
+<text x="590" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Split q, k, v</text>
+<text x="590" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">last dim, 3 x 128</text>
+<rect x="720" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="236" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="728" y="242" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="744" y="251" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ATTN</text>
+<text x="810" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attention</text>
+<text x="810" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">same logits as ch04</text>
+<text x="480" y="376" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fused AdamW updates parameter, gradient, and moments in one kernel.</text>
+<text x="480" y="400" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Val BPB 0.8659; logits identical to chapter 04.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Hidden state</text>
+<rect x="254" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="292" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Fused matmul</text>
+<rect x="392" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="430" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Same-math layer</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch18_precision.html">Open Figure 18 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Training cost is hours of GPU time. Where does the time and
+memory go on real hardware, and which changes buy speed without touching math?</p>
+<h2>First principles</h2>
+<p>One training step starts with a batch: 16 rows of 512 token ids, shape
+(16, 512). A token is one vocabulary index (<code>vocab_size</code> 50257); the embedding
+turns each id into a vector of length 128, giving (16, 512, 128). In each of 8
+blocks, attention splits the 128 channels into 8 heads of 16 and compares each
+position's query with the keys of earlier positions, producing scores of shape
+(16, 8, 512, 512). The output head maps the final hidden state to 50257 logits
+per position; softmax turns logits into probabilities, cross entropy gives the
+loss, and backward computes one gradient per parameter.</p>
+<p>The obvious approach is chapter 04's code: three separate q, k and v
+projections, activations saved for backward, standard AdamW. It works but moves
+more memory than the arithmetic needs: one float32 score tensor of shape
+(16, 8, 512, 512) is 134 MB, and eight blocks of saved attention weights exceed
+1 GB.</p>
+<h2>The idea</h2>
+<p>Keep chapter 04's arithmetic and change only execution. One <code>c_attn</code> matrix of
+shape (128, 384) replaces the three (128, 128) projections: the same 49152
+weights, one matmul split into q, k and v. With <code>checkpoint_blocks</code> on, each
+block goes through <code>torch.utils.checkpoint.checkpoint</code> and is recomputed in
+backward. <code>fused_adamw</code> switches to a fused optimizer kernel, the harness
+runs float16 autocast on CUDA, and <code>torch.compile</code> is opt-in via <code>compile</code>.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Batch (16, 512) goes through token and position embeddings to x of shape
+   (16, 512, 128).</li>
+<li><code>c_attn</code> maps 128 -&gt; 384; splitting the last dimension into three 128-wide
+   pieces gives q, k and v, each reshaped to (16, 8, 512, 16).</li>
+<li>Scores <code>q @ k^T</code> have shape (16, 8, 512, 512), scaled by
+   <code>1 / sqrt(16) = 0.25</code>, masked to -inf for future positions, softmaxed,
+   multiplied by v, and merged back to (16, 512, 128).</li>
+<li>With <code>checkpoint_blocks</code> and gradients on, the block runs once in forward
+   and again in backward to rebuild activations; off, it runs once.</li>
+<li><code>fused_adamw</code> makes <code>build_optimizer</code> request <code>torch.optim.AdamW(...,
+   fused=True)</code> on CUDA, updating each parameter and both moments in one
+   kernel. Autocast runs eligible ops in float16 while parameters and optimizer
+   state stay float32; <code>GradScaler</code> scales the loss so small float16 gradients
+   do not underflow.</li>
+</ol>
+<pre tabindex="0"><code class="language-text">x = token_embedding(idx) + position_embedding(arange(T))
+for block in blocks:
+    if checkpoint_blocks and grad_enabled:
+        x = checkpoint(block, x)   # recompute in backward
+    else:
+        x = block(x)               # c_attn: 128 -&gt; 384, split q, k, v
+logits = lm_head(ln_f(x))
+</code></pre>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/chapters/ch18_precision/model.py</code>, Config lines 50-51 set
+<code>fused_adamw = True</code> and <code>checkpoint_blocks = False</code>. <code>c_attn</code> (line 61) has
+weight shape (384, 128), and line 73 splits its output with <code>.split(C,
+dim=-1)</code>. The checkpoint branch is lines 142-146, guarded by
+<code>checkpoint_blocks</code> and <code>torch.is_grad_enabled()</code>.</p>
+<p>Outside the model, <code>smalllm/core/optim.py</code> line 121 enables fused AdamW only
+when <code>fused_adamw</code> and CUDA are both available. <code>smalllm/core/train.py</code> lines
+107-109 set <code>use_amp</code> on CUDA, choose float16 autocast, and build <code>GradScaler</code>;
+line 123 wraps the forward in <code>torch.autocast</code>. The inherited <code>compile = False</code>
+turns on <code>torch.compile</code> only with <code>--set compile=True</code>.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.8659</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>544.5</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>36726.5</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8659 matches chapter 04's 0.8665 +- 0.0008: a 0.0006 gap, inside seed
+noise, as expected when the arithmetic is unchanged. The win is execution:
+544.5 s against 556.0 s, 36726.5 tokens/s against 35962.8. Peak memory was
+6956.6 MB against 6987.6 MB, since checkpointing was off. With one seed, part
+of a 2% wall-time gap could be noise; lower memory with <code>checkpoint_blocks=True</code>
+at the same BPB would be stronger evidence.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch18_precision
+</code></pre>
+<p>The recorded row is seed 1 with checkpointing off, from
+<code>smalllm.core.train --chapter ch18_precision --seed 1 --device cuda</code>.</p>
+<h2>What to notice</h2>
+<p>Fused qkv is an exact rewrite: parameter count stays 14564945 and attention
+math is unchanged. <code>fused_adamw=True</code> is silent on CPU because <code>build_optimizer</code>
+falls back without CUDA. Checkpointing, when on, runs each block forward twice
+during training (the code comment says 20-30% more compute) to lower activation
+memory; evaluation has gradients off, so line 142 never triggers there.</p>
+<p>Autocast is on for every CUDA chapter, so the difference from chapter 04 is
+the fused qkv plus <code>fused_adamw</code>. <code>torch.compile</code> stays opt-in because the
+docstring says it runs with <code>--set compile=True</code> on Linux/CUDA and may need
+Triton on Windows. Larger models use the same mixed precision and checkpointing.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why can one (128, 384) linear layer replace three (128, 128) layers?</li>
+<li>What changes when <code>checkpoint_blocks=True</code>, and what does not?</li>
+<li>Under autocast, which tensors are float16 and which stay float32, and why?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>Stacking the three matrices along the output dimension gives one (128, 384)
+   weight matrix; one matmul and a split give the same q, k, v from the same
+   49152 weights.</li>
+<li>Activation memory drops and compute rises because each block is recomputed
+   in backward; parameters, gradients and predictions are unchanged up to
+   rounding, and evaluation skips it.</li>
+<li>Matmuls run in float16; parameters, gradients and optimizer state stay
+   float32 for range and precision, with <code>GradScaler</code> scaling the loss.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch17_muon.html"><span class="dir">Previous</span><span class="ttl">Chapter 17b: Muon optimizer</span></a>
+<a class="pager-link next" href="ch19_batch.html"><span class="dir">Next</span><span class="ttl">Chapter 19: Batch size and gradient accumulation</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

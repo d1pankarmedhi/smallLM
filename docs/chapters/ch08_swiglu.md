@@ -5,23 +5,73 @@
 **Question:** Can a gated MLP beat a plain ReLU MLP at the same parameter
 count?
 
-**What changed:** The 4x ReLU MLP becomes SwiGLU, in
-`smalllm/chapters/ch08_swiglu/model.py`. `swiglu_hidden` (lines 30-33) picks
-the hidden width, and `SwiGLU` (lines 79-89) computes
+## First principles
 
-    down(silu(gate(x)) * up(x))
+A transformer block has two parts: attention mixes information across
+positions, and a feed-forward network (MLP) transforms each position on its
+own. A position is a 128-number vector. A linear layer multiplies it by a
+learned weight matrix and adds a bias; those weights are parameters. Chapter
+04's MLP has two linear layers with a ReLU between them: 128 inputs to 512
+hidden features (`4 * 128`), ReLU sets negatives to 0, and a second layer maps
+512 back to 128. `ReLU(x) = max(0, x)`, so every hidden feature has the same
+fixed threshold at 0.
 
-from three bias-free projections (lines 83-85), and the block uses it at line
-98.
+A feature that should be strong only when another feature is present cannot
+express that with ReLU alone: each hidden unit takes a weighted sum and either
+fires or does not. A gate multiplies a feature by a value computed from the
+input, so the multiplier can change per token. The gate adds weights, so the
+comparison must hold parameters fixed.
 
-**Why it works:** A gate is an input-dependent multiplier, so one feature can
-switch another on or off instead of meeting a fixed ReLU threshold. That is
-the GLU family of Shazeer (2020), "GLU Variants Improve Transformer". To keep
-the parameter count fair, the width is matched to the baseline: the ReLU MLP
-has 8 * n_embd^2 weights and SwiGLU has 3 * n_embd * h, so h = 344 at n_embd
-128 against the baseline's 512.
+## The idea
 
-**Result:**
+Replace the 4x ReLU MLP with SwiGLU (Shazeer 2020, "GLU Variants Improve
+Transformer"): three bias-free projections named gate, up and down, with
+hidden vector `silu(gate(x)) * up(x)`. `SiLU(z) = z * sigmoid(z)` is smooth
+and small for large negative z, so the gate branch scales how much of each
+up-branch feature passes. To match parameters, the ReLU MLP uses
+`2 * 128 * 512 = 131,072` weights. SwiGLU uses `3 * 128 * h`, so
+`h = 8 * 128 / 3 = 341.33`, rounded up to a multiple of 8: `h = 344`, with
+132,096 weights. That is 3,072 more across 8 blocks, close enough to call
+matched.
+
+## Step by step
+
+For one position's 128-number vector x:
+
+```
+gate_out = silu(x @ W_gate^T)     # 128 -> 344, bias free
+up_out   = x @ W_up^T             # 128 -> 344, bias free
+hidden   = gate_out * up_out      # elementwise product, 344 values
+out      = hidden @ W_down^T      # 344 -> 128, bias free
+```
+
+Suppose one gate unit outputs 0.5 and the matching up unit outputs 2.0.
+`silu(0.5) = 0.5 * sigmoid(0.5) = 0.311`, so the product is 0.622, which the
+down projection receives. A ReLU unit passes `max(0, z)` with no second
+input-dependent factor.
+
+Batch and sequence dimensions do not change the recipe: (B, T, 128) becomes
+(B, T, 344) after gate and up, stays (B, T, 344) after the product, and
+returns to (B, T, 128) after down. Dropout follows the down projection at line
+89.
+
+## What changed in the code
+
+In `smalllm/chapters/ch08_swiglu/model.py`:
+
+- `swiglu_hidden` (lines 30-33) computes `round_up_8(8 * n_embd / 3)`, giving
+  344 at `n_embd = 128`.
+- `SwiGLU` (lines 79-89) replaces `MLP`. The three bias-free projections are
+  at lines 83-85, and line 89 computes
+  `self.down(F.silu(self.gate(x)) * self.up(x))`.
+- The block uses it at line 98: `self.mlp = SwiGLU(cfg)`.
+- Config is unchanged: vocab 50257, context 512, `n_embd = 128`, `n_head = 8`,
+  `n_layer = 8`.
+
+Attention still uses the chapter 04 manual form, with the learned position
+table and the tril mask.
+
+## Result
 
 | Field | Value |
 |---|---|
@@ -32,12 +82,45 @@ has 8 * n_embd^2 weights and SwiGLU has 3 * n_embd * h, so h = 344 at n_embd
 | Train tokens/s | 35567.3 |
 | Device | Tesla T4 |
 
-**Run it:**
+Val BPB is 0.8379, 0.0286 below chapter 04's 0.8665, at 14,568,017 parameters
+against 14,564,945, a difference of 3,072. The gap is far larger than chapter
+04's seed standard deviation of 0.0008, so it is not seed noise. Wall time
+rose slightly, from 556.0 s to 562.2 s, and throughput fell from 35962.8 to
+35567.3 tokens/s, so the gain is quality, not speed. The reader's view should
+change if the gap did not reproduce on more seeds, or if a ReLU MLP at the
+same 132,096-weight budget matched it.
+
+## Run it
 
 ```sh
 python -m smalllm.core.train --chapter ch08_swiglu --seed 1 --device cuda
 ```
 
-**What to notice:** 0.8379 BPB is 0.0286 below chapter 04's 0.8665 at almost
-the same parameter count, 14568017 against 14564945. The change is a clear
-win at this size.
+## What to notice
+
+The parameter match is easy to get wrong. SwiGLU has three matrices, not two,
+so the hidden width is 344 rather than 512. Keeping 512 would raise parameters
+by roughly 50 percent and make the comparison meaningless.
+
+All three projections are bias-free (lines 83-85), following the Llama
+convention, while the baseline MLP had biases. The match is approximate: 3,072
+extra weights over 8 blocks. SwiGLU is still a position-wise MLP; only the
+activation and matrix count change. LLaMA uses the same gated MLP, and it is
+one of the changes stacked in chapter 15.
+
+The gate is not a binary switch. SiLU is smooth and gate values are
+continuous, so the model learns graded multipliers.
+
+## Check yourself
+
+1. Why does SwiGLU need three weight matrices where the ReLU MLP needs two?
+2. At `n_embd = 128`, what hidden width would you use for SwiGLU, and why not
+   512?
+3. Suppose a gate unit outputs -2.0 and its paired up unit outputs 3.0. What
+   is the product after the gate activation?
+
+**Answers.** One branch multiplies the other instead of passing through a
+fixed nonlinearity, so gate, up and down each need weights.
+`h = round_up_8(8 * 128 / 3) = 344`, keeping `3 * 128 * h` near the 131,072
+weights of the 4x ReLU MLP; 512 would inflate the parameters.
+`silu(-2) = -2 * sigmoid(-2) = -2 * 0.119 = -0.238`, times 3.0 gives -0.715.

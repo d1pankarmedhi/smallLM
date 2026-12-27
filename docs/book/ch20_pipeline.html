@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 20: The input pipeline - smallLM 101</title>
+  <meta name="description" content="The model only sees batches of token windows. Where do those windows come from, and what does the cheapest way to produce them look like?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html" aria-current="page"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html" aria-current="page"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">20</span>
+            <h1>The input pipeline</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch20-pipeline-title ch20-pipeline-desc">
+        <title id="ch20-pipeline-title">The input pipeline</title>
+        <desc id="ch20-pipeline-desc">Two ways to feed the same 200,000-token slice: materializing 199,744 windows takes 10.78 s and 1068 MB, while a flat token tensor slices random windows on the fly at 7,844 batches per second; DataLoader workers drop from 2,506 to 22 and 16 batches per second.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="112" width="904" height="140" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="116" width="176" height="12" rx="2" fill="#f5f5f5"/><text x="124" y="125" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">OLD: MATERIALIZE EVERY WINDOW</text>
+<rect x="28" y="268" width="904" height="140" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="272" width="176" height="12" rx="2" fill="#f5f5f5"/><text x="124" y="281" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">NEW: SLICE WINDOWS ON THE FLY</text>
+<rect x="28" y="424" width="904" height="84" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="428" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="92" y="437" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DATALOADER WORKERS</text>
+<path d="M 264,192 L 340,192" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 264,348 L 340,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 580,348 L 680,348" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="64" y="156" width="200" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="156" width="200" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="72" y="162" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="86" y="171" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OLD</text>
+<text x="164" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">200k tokens</text>
+<text x="164" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">TinyStories slice</text>
+<rect x="340" y="156" width="240" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="156" width="240" height="72" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="348" y="162" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="362" y="171" fill="rgba(45,49,66,0.20)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OPT</text>
+<text x="460" y="196" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">199,744 windows</text>
+<text x="460" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">10.78 s, 1068 MB</text>
+<rect x="64" y="312" width="200" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="64" y="312" width="200" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="72" y="318" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="86" y="327" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">NEW</text>
+<text x="164" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Flat token tensor</text>
+<text x="164" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.0 s, 0.3 MB</text>
+<rect x="340" y="312" width="240" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="340" y="312" width="240" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="348" y="318" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="366" y="327" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL</text>
+<text x="460" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Slice random windows</text>
+<text x="460" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">on the fly in next()</text>
+<rect x="680" y="312" width="200" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="680" y="312" width="200" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="688" y="318" width="36" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="706" y="327" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BATCH</text>
+<text x="780" y="352" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Batch 32</text>
+<text x="780" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">7,844 batches/s</text>
+<text x="480" y="466" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Batches/s by worker count - 0: 2,506   2: 22   4: 16</text>
+<text x="480" y="488" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Same 64 batches; worker startup and queue overhead dominate.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Token input</text>
+<rect x="249" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="287" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Old materialized</text>
+<rect x="409" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="447" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Slice on the fly</text>
+<rect x="569" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="607" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Batch output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch20_pipeline.html">Open Figure 20 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> The model only sees batches of token windows. Where do those
+windows come from, and what does the cheapest way to produce them look like?</p>
+<h2>First principles</h2>
+<p>The model reads batches of token ids, not text. A token is a vocabulary index;
+the tokenizer (<code>vocab_size</code> 50257) turns TinyStories into one flat tensor. The
+training split has 5256022 tokens and validation has 276632; this experiment
+uses the first 200000 training tokens.</p>
+<p>A window is one training example: <code>x = tokens[i : i + 256]</code>,
+<code>y = tokens[i + 1 : i + 257]</code>. The model sees 256 positions
+(<code>context_size = 256</code>) and predicts the next token at each, so <code>y</code> is <code>x</code>
+shifted by one. With stride 1 there are 200000 - 256 = 199744 windows, all
+views into the same array; one token appears in up to 256 windows. The old
+<code>TextDataset</code> pattern builds all 199744 windows as tensors in two Python lists,
+creating 399488 tensor objects for data already in one array. Adding
+<code>DataLoader</code> workers also fails here: slicing is cheap, and there is no
+per-sample CPU work to parallelize.</p>
+<h2>The idea</h2>
+<p>Keep one flat tensor and slice batches on demand. <code>Batcher.next</code> draws 32
+random starts, adds <code>arange(256)</code> to form an index grid of shape (32, 256), and
+gathers <code>tokens[idx]</code> and <code>tokens[idx + 1]</code>. The script compares that with a
+<code>DataLoader</code> over a <code>TensorDataset</code> at <code>num_workers</code> 0, 2 and 4. Workers pay
+off when <code>__getitem__</code> does real CPU work such as tokenization, decoding or
+augmentation; on a <code>TensorDataset</code> each item is a tuple lookup, so process
+spawn and queues dominate, especially on Windows where each worker imports
+torch again.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Tokenize TinyStories, split 95/5, and take <code>corpus.train[:200000]</code>.</li>
+<li><code>materialize_windows</code> loops <code>i</code> from 0 to 199743, appending
+   <code>torch.tensor(ids[i:i+256])</code> and <code>torch.tensor(ids[i+1:i+257])</code>: 399488
+   tensors. Setup takes 10.78 s; memory grows by 1068.2 MB.</li>
+<li><code>Batcher(slice_tokens, 256, 32, seed=1337)</code> keeps the tensor and
+   <code>offsets = arange(256)</code>. Each <code>next(device)</code> samples 32 starts from
+   <code>[0, len(tokens) - 257)</code>, builds <code>idx</code> of shape (32, 256), and returns
+   <code>x = tokens[idx]</code> and <code>y = tokens[idx + 1]</code>. One batch is 8192 tokens.</li>
+<li>There are 199744 / 32 = 6242 batches; streaming all takes 0.796 s, or
+   7844.1 batches/s. Setup is 0.00 s and memory grows by 0.3 MB because the
+   token tensor already exists.</li>
+<li><code>TensorDataset</code> of the first 2048 windows, batch 32, shuffle on, 64
+   batches: 0 workers 0.026 s (2506.4 batches/s); 2 workers 2.959 s (21.6);
+   4 workers 3.964 s (16.1).</li>
+</ol>
+<pre tabindex="0"><code class="language-text">offsets = arange(256)                          # (256,)
+starts = randint(0, len(tokens) - 257, (32,))  # (32,)
+idx = starts[:, None] + offsets[None, :]       # (32, 256)
+x = tokens[idx]                                # (32, 256)
+y = tokens[idx + 1]                            # (32, 256)
+</code></pre>
+<h2>What changed in the code</h2>
+<p>No model code. <code>smalllm/chapters/ch20_pipeline/run.py</code> measures:
+<code>materialize_windows</code> (line 59) builds the old lists, <code>loader_throughput</code>
+(line 77) times a <code>DataLoader</code> at one worker count, and <code>main</code> (line 99) runs
+everything. Defaults: <code>--context 256</code>, <code>--stride 1</code>, <code>--slice-tokens 200000</code>,
+<code>--batch-size 32</code>, <code>--max-loader-items 2048</code>, <code>--workers 0,2,4</code>. The slicer is
+<code>Batcher</code> in <code>smalllm/core/data.py</code> (class line 63, <code>next</code> line 75).</p>
+<h2>Result</h2>
+<p>(measured on TinyStories, <code>results/ch20_pipeline_seed1337.json</code>, CPU, slice of
+200,000 tokens, context 256, stride 1):</p>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Setup (s)</th>
+<th>Memory (MB)</th>
+<th>Batches/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python list of windows (old)</td>
+<td>10.78</td>
+<td>1068.2</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Batcher, slice on the fly</td>
+<td>0.00</td>
+<td>0.3</td>
+<td>7844.1</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>DataLoader workers</th>
+<th>Batches</th>
+<th>Seconds</th>
+<th>Batches/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>64</td>
+<td>0.026</td>
+<td>2506.4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>64</td>
+<td>2.959</td>
+<td>21.6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>64</td>
+<td>3.964</td>
+<td>16.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>On-the-fly slicing removes the 10.78 s setup and the 1068.2 MB footprint; 0.3
+MB is the measured RSS delta because the token tensor is loaded before timing.
+The <code>DataLoader</code> rows warn: 2 workers ran at 21.6 batches/s against 2506.4 at
+0 workers, and 4 at 16.1, because each item is an index lookup and workers pay
+spawn and queue costs. What would change the reader's mind: if <code>__getitem__</code>
+had to tokenize text or decode images, workers would overlap real CPU work;
+and for a corpus too large to materialize, slicing is the only option.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.chapters.ch20_pipeline.run --corpus data/tinystories_valid.txt
+</code></pre>
+<h2>What to notice</h2>
+<p>A window is a view: keeping the flat tensor means the 200000 tokens exist
+once, while the old approach made 399488 tensors whose contents overlap; its
+1068.2 MB is far above the Batcher's 0.3 MB.</p>
+<p><code>Batcher.next</code> samples starts with replacement on every batch, so windows can
+repeat across batches, while a shuffled <code>DataLoader</code> visits each of the 2048
+windows once per epoch. The timing compares feeding mechanics, not identical
+sampling. <code>Batcher</code> uses its own <code>torch.Generator</code> seeded with the run seed, so
+the harness is reproducible.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>A 500000-token slice has context 256 and stride 1. How many windows exist,
+   and how many bytes is one <code>x</code> batch with batch size 32 in <code>torch.long</code>?</li>
+<li>Why does the Batcher row show only 0.3 MB?</li>
+<li>Why were 2 and 4 DataLoader workers slower than 0?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>500000 - 256 = 499744 windows; 32 * 256 = 8192 ids at 8 bytes each gives
+   65536 bytes, or 64 KB.</li>
+<li>The 200000-token tensor is already in memory; only the Batcher and its
+   offsets are added, while the old approach added 399488 tensors and 1068.2
+   MB.</li>
+<li>The per-item work is an in-memory lookup, so workers add spawn time
+   (re-importing torch) and queue copying with no CPU work to overlap.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch19_batch.html"><span class="dir">Previous</span><span class="ttl">Chapter 19: Batch size and gradient accumulation</span></a>
+<a class="pager-link next" href="ch21_data.html"><span class="dir">Next</span><span class="ttl">Chapter 21: Data size and duplication</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

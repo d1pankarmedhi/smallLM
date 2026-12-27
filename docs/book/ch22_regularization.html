@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 22: Dropout and weight decay - smallLM 101</title>
+  <meta name="description" content="With 5.2M training tokens and 14.6M parameters, does the model overfit, and do the standard regularizers actually change the held-out score?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html" aria-current="page"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html" aria-current="page"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">22</span>
+            <h1>Dropout and weight decay</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch22-regularization-title ch22-regularization-desc">
+        <title id="ch22-regularization-title">Does the model overfit?</title>
+        <desc id="ch22-regularization-desc">A model with 14.6M parameters trained on 5.2M tokens is asked whether it overfits, then swept over dropout 0.0, 0.1, 0.3 and weight decay 0.0, 0.1, 0.3 toward a held-out BPB that is not measured yet.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="116" width="904" height="336" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="120" width="204" height="12" rx="2" fill="#f5f5f5"/><text x="138" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DOES THE MODEL OVERFIT? TWO SWEEPS</text>
+<path d="M 220,288 L 264,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 424,276 L 456,276 Q 464,276 464,268 L 464,196 Q 464,188 472,188 L 500,188" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 424,300 L 456,300 Q 464,300 464,308 L 464,380 Q 464,388 472,388 L 500,388" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 720,188 L 744,188 Q 752,188 752,196 L 752,268 Q 752,276 760,276 L 780,276" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 720,388 L 744,388 Q 752,388 752,380 L 752,308 Q 752,300 760,300 L 780,300" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="40" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="252" width="180" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="62" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RUN</text>
+<text x="130" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Trained model</text>
+<text x="130" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">14.6M params, 5.2M tokens</text>
+<rect x="264" y="252" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="264" y="252" width="160" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="272" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="288" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TEST</text>
+<text x="344" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Does it overfit?</text>
+<text x="344" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">empirical question</text>
+<rect x="500" y="152" width="220" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="152" width="220" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="508" y="158" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="524" y="167" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DROP</text>
+<text x="610" y="192" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dropout sweep</text>
+<text x="610" y="208" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.0 / 0.1 / 0.3</text>
+<rect x="500" y="352" width="220" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="352" width="220" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="508" y="358" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="520" y="367" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WD</text>
+<text x="610" y="392" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Weight decay</text>
+<text x="610" y="408" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0.0 / 0.1 / 0.3</text>
+<rect x="780" y="252" width="140" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="780" y="252" width="140" height="72" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="788" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="804" y="267" fill="rgba(45,49,66,0.20)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HOLD</text>
+<text x="850" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Held-out BPB</text>
+<text x="850" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">not measured yet</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Trained model</text>
+<rect x="260" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="298" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Overfit question</text>
+<rect x="420" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="458" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Regularizer sweep</text>
+<rect x="585" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="623" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Held-out BPB</text>
+<line x1="723" y1="542" x2="751" y2="542" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<text x="761" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Pending result</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch22_regularization.html">Open Figure 22 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> With 5.2M training tokens and 14.6M parameters, does the model
+overfit, and do the standard regularizers actually change the held-out score?</p>
+<h2>First principles</h2>
+<p>Overfitting is when training loss keeps falling while held-out loss stops
+improving. The model is chapter 04's transformer: <code>vocab_size = 50257</code>,
+<code>context_size = 512</code>, <code>n_embd = 128</code>, <code>n_head = 8</code>, <code>n_layer = 8</code>,
+<code>dropout = 0.1</code>, with 14564945 parameters. The training corpus has 5256022 tokens and the budget is 20000000 tokens,
+about 20000000 / 5256022 = 3.8 epochs. With about 2.8 parameters per training token, overfitting is
+possible but not automatic.</p>
+<p>Dropout zeros each activation at random with probability <code>dropout</code> during
+training so the model cannot rely on one pathway; evaluation turns it off.
+Here it sits after the attention softmax, on the attention output, and at the
+end of the MLP. Weight decay pulls each parameter toward zero per step by a
+fraction <code>lr * weight_decay</code> (default 0.1). Both trade training fit for
+held-out loss when overfitting exists.</p>
+<h2>The idea</h2>
+<p>No module code changes. Train the chapter 04 model six times at seed 1 with
+the same 20000000-token budget, batch 16 and schedule, using <code>--set</code> overrides:
+dropout 0.0, 0.1, 0.3 and weight_decay 0.0, 0.1, 0.3. Defaults reproduce
+chapter 04. Compare each final validation BPB with the baseline
+0.8665 +- 0.0008, keeping the model, data order and optimizer identical.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Build the chapter 04 model from
+   <code>smalllm/chapters/ch22_regularization/model.py</code> (Config lines 43-49), with
+   14564945 parameters.</li>
+<li><code>smalllm.core.train</code> applies <code>--set dropout=...</code> or <code>weight_decay=...</code> as a
+   float, then trains with batch 16, context 512, grad_accum 1, budget
+   20000000 (2441 steps), lr 0.001 cosine to 0.0001 after 100 warmup steps,
+   clip 1.0.</li>
+<li>Dropout sweep, weight decay left at 0.1: p in {0.0, 0.1, 0.3}. Attention
+   weights of shape (16, 8, 512, 512) pass <code>attn_dropout</code> before multiplying
+   <code>v</code>; the attention output (16, 512, 128) passes <code>resid_dropout</code>; the MLP
+   hidden layer (16, 512, 512) ends in <code>nn.Dropout</code>. At p = 0.0 all are
+   identities.</li>
+<li>Weight decay sweep, dropout left at 0.1: AdamW applies
+   <code>1 - lr * weight_decay</code> per step at 0.0, 0.1 and 0.3. At lr = 0.001,
+   weight_decay 0.3 removes 0.0003 of each weight per step, weakening as lr
+   decays. With <code>no_decay_1d = False</code> and <code>fused_adamw = False</code>,
+   <code>build_optimizer</code> makes one AdamW group over all parameters.</li>
+<li>Validation BPB is scored every 200 steps and at step 2441. A one-seed
+   difference under about 0.002 is inside chapter 04's 0.0008 seed noise.</li>
+</ol>
+<h2>What changed in the code</h2>
+<p>Nothing in the model. <code>smalllm/chapters/ch22_regularization/model.py</code> is
+chapter 04 with the same Config; dropout is wired at lines 62-63
+(<code>attn_dropout</code>, <code>resid_dropout</code>), used at lines 78 and 82, and in the MLP at
+line 92. <code>apply_overrides</code> in <code>smalllm/core/train.py</code> (line 61, called at line
+243) applies <code>--set</code>. <code>build_optimizer</code> in <code>smalllm/core/optim.py</code> builds one
+AdamW group with <code>weight_decay = cfg.weight_decay</code> at line 135 when
+<code>no_decay_1d</code> is false. <code>eval_bpb</code> calls <code>model.eval()</code>, so dropout is off at
+scoring.</p>
+<h2>Result</h2>
+<p>Not measured yet. There is no <code>results/ch22_regularization.json</code>. The six
+commands in Run it measure it: each trains on the T4 and writes a seed-1 file.
+Because the name depends only on chapter and seed, all six write
+<code>results/ch22_regularization_seed1.json</code> unless each run is given its own
+<code>--results-dir</code>. The sweep answers whether any override beats
+0.8665 +- 0.0008 beyond seed noise: if none does, regularization is not the
+lever at 3.8 epochs; if 0.0 is worse, the defaults were already helping.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set dropout=0.0
+python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set dropout=0.1
+python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set dropout=0.3
+
+python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set weight_decay=0.0
+python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set weight_decay=0.1
+python -m smalllm.core.train --chapter ch22_regularization --seed 1 --device cuda --set weight_decay=0.3
+</code></pre>
+<p>Each sweep leaves the other regularizer at its default: weight_decay 0.1 for
+the dropout rows, dropout 0.1 for the weight decay rows.</p>
+<h2>What to notice</h2>
+<p>The default pair (dropout 0.1, weight decay 0.1) is chapter 04's setup, so the
+informative rows are 0.0 and 0.3. Dropout acts only in training mode;
+validation BPB is measured with dropout off. Weight decay's per-step pull is
+<code>lr * weight_decay</code>, so a decaying learning rate changes the total shrink;
+weight_decay 0.3 is not three times the default effect.</p>
+<p>Chapter 19 is the scale warning: changing optimizer step count moved BPB from
+0.8665 to 1.0596, a gap of 0.1931, more than 200 times the 0.0008 seed noise.
+So a one-seed regularizer difference under 0.002 needs more seeds before it
+counts.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Where in the forward pass does dropout act?</li>
+<li>If lr is 0.001 and weight_decay is 0.1, what fraction of each weight does
+   one AdamW step remove through decay?</li>
+<li>Why is 0.0 dropout and 0.0 weight decay not automatically better?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>On attention weights after softmax, on the attention projection output, and
+   at the end of the MLP; all three are off at evaluation.</li>
+<li><code>lr * weight_decay = 0.001 * 0.1 = 0.0001</code>, or 0.01% per step, before the
+   Adam update and given that step's learning rate.</li>
+<li>Removing regularizers removes the brake on memorization. Whether that helps
+   depends on overfitting at 3.8 epochs, which is why this is a sweep, not a
+   claim.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch21_data.html"><span class="dir">Previous</span><span class="ttl">Chapter 21: Data size and duplication</span></a>
+<a class="pager-link next" href="ch23_kv_cache.html"><span class="dir">Next</span><span class="ttl">Chapter 23: The KV cache</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

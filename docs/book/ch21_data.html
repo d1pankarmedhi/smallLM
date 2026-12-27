@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 21: Data size and duplication - smallLM 101</title>
+  <meta name="description" content="How much does the amount of training data matter at this scale, and what happens when the same data is repeated?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html" aria-current="page"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html" aria-current="page"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">21</span>
+            <h1>Data size and duplication</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch21-data-title ch21-data-desc">
+        <title id="ch21-data-title">Data size and duplication</title>
+        <desc id="ch21-data-desc">Bigram bits per byte on the held-out TinyStories slice by training-data fraction and repeat: the score improves from 1.8038 at 10% to 1.4783 at 100% once, then worsens to 1.5011 and 1.5252 when the full set is repeated twice and four times.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<text transform="rotate(-90 48 284)" x="48" y="284" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BIGRAM BPB</text>
+<line x1="96" y1="386.0" x2="916" y2="386.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="284.0" x2="916" y2="284.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="182.0" x2="916" y2="182.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="80.0" x2="916" y2="80.0" stroke="rgba(45,49,66,0.08)" stroke-width="0.8"/>
+<line x1="96" y1="80" x2="96" y2="488" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<line x1="96" y1="488" x2="916" y2="488" stroke="rgba(45,49,66,0.25)" stroke-width="1"/>
+<text x="84" y="84.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">2.0</text>
+<text x="84" y="186.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.5</text>
+<text x="84" y="288.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">1.0</text>
+<text x="84" y="390.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0.5</text>
+<text x="84" y="492.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+<rect x="148" y="120.0" width="72" height="368.0" fill="#f5f5f5"/>
+<rect x="148" y="120.0" width="72" height="368.0" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="184" y="112.0" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.8038</text>
+<text x="184" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">10%</text>
+<rect x="276" y="152.4" width="72" height="335.6" fill="#f5f5f5"/>
+<rect x="276" y="152.4" width="72" height="335.6" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="312" y="144.4" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.6449</text>
+<text x="312" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">25%</text>
+<rect x="404" y="172.8" width="72" height="315.2" fill="#f5f5f5"/>
+<rect x="404" y="172.8" width="72" height="315.2" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="440" y="164.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5452</text>
+<text x="440" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">50%</text>
+<rect x="532" y="186.4" width="72" height="301.6" fill="#f5f5f5"/>
+<rect x="532" y="186.4" width="72" height="301.6" fill="rgba(191,69,32,0.12)" stroke="#bf4520" stroke-width="1"/>
+<text x="568" y="178.4" fill="#bf4520" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.4783</text>
+<text x="568" y="512" fill="#bf4520" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100%</text>
+<rect x="660" y="181.8" width="72" height="306.2" fill="#f5f5f5"/>
+<rect x="660" y="181.8" width="72" height="306.2" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="696" y="173.8" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5011</text>
+<text x="696" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100% x2</text>
+<rect x="788" y="176.9" width="72" height="311.1" fill="#f5f5f5"/>
+<rect x="788" y="176.9" width="72" height="311.1" fill="rgba(79,93,117,0.15)" stroke="#4f5d75" stroke-width="1"/>
+<text x="824" y="168.9" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5252</text>
+<text x="824" y="512" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">100% x4</text>
+<text x="40" y="548" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">TinyStories held-out slice, 276,632 tokens; focal bar is 100%, one pass.</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch21_data.html">Open Figure 21 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> How much does the amount of training data matter at this scale,
+and what happens when the same data is repeated?</p>
+<h2>First principles</h2>
+<p>A token is one vocabulary item; <code>vocab_size</code> is 50257 and the corpus averages
+4.0701 bytes per token. Bits per byte (BPB) is cross entropy in bits divided
+by the original text bytes, so lower is better; the uniform baseline is 3.837.
+One nat is <code>1 / ln(2) = 1.4427</code> bits, and <code>BPB = nats_per_token / (ln(2) *
+4.0701)</code>.</p>
+<p>Two counting models stand in. The unigram (chapter 00) ignores order and uses
+Laplace-smoothed frequency, <code>(count + 1) / (total + vocab_size)</code>. The smoothed
+bigram (chapter 01) estimates the next token from the previous one with
+backoff to the unigram: <code>(count(prev, next) + alpha * p_unigram(next)) /
+(count(prev) + alpha)</code>, with alpha = 1.0. Neither uses gradients. One epoch is
+one pass over the training pool; effective epochs is fraction times repeats.</p>
+<p>The obvious assumption is that more tokens always help and duplication is free
+extra data. Counting shows why that fails: repeating pairs multiplies counts
+without adding contexts.</p>
+<h2>The idea</h2>
+<p>Train both counting models on 10%, 25%, 50% and 100% of a 500000-token pool,
+and on exact 2x and 4x copies of the full pool. Score every model on the same
+held-out slice in BPB. With no gradients, any difference comes only from token
+statistics, isolating how data size helps and whether repetition acts like new
+data.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Tokenize TinyStories and split 95/5: 5256022 training tokens, 276632
+   validation tokens, 4.0701 bytes per token.</li>
+<li>Pool = first 500000 training tokens; validation slice = first 50000
+   validation tokens.</li>
+<li>Fractions: <code>pool[:int(500000 * fraction)]</code> gives 50000, 125000, 250000 and
+   500000 tokens, one copy each.</li>
+<li>Repeats: <code>pool[:500000].repeat(2)</code> and <code>.repeat(4)</code> give 1000000 and
+   2000000 tokens. Effective epochs are 0.10, 0.25, 0.50, 1.00, 2.00 and
+   4.00.</li>
+<li>The unigram counts, smooths, averages <code>-log p</code> on the validation tokens and
+   converts nats to BPB. The bigram counts adjacent pairs from <code>train_tokens</code>
+   and scores validation pairs with the backoff formula.</li>
+<li>All rows use the same 50000 held-out tokens.</li>
+</ol>
+<pre tabindex="0"><code class="language-text">pool = corpus.train[:500000]
+val = corpus.val[:50000]
+for fraction in (0.10, 0.25, 0.50, 1.00):
+    score(pool[:int(500000 * fraction)])
+for repeats in (2, 4):
+    score(pool.repeat(repeats))
+</code></pre>
+<h2>What changed in the code</h2>
+<p>No model code. In <code>smalllm/chapters/ch21_data/run.py</code>, <code>FRACTIONS</code> (line 43)
+and <code>DUP_REPEATS</code> (line 44) define the grid. <code>run_row</code> (line 47) slices or
+repeats the pool, calls <code>unigram_nats</code> from
+<code>smalllm/chapters/ch00_metric/run.py</code> and <code>BigramModel(alpha=alpha).fit(
+train_tokens)</code> from <code>smalllm/chapters/ch01_bigram/run.py</code>, and converts nats
+with <code>bpb_from_nats</code>. <code>main</code> (line 70) sets the defaults <code>--max-train-tokens
+500000</code>, <code>--val-tokens 50000</code> and <code>--alpha 1.0</code>.</p>
+<h2>Result</h2>
+<p>(measured on TinyStories, <code>results/ch21_data_seed1337.json</code>, held-out slice of
+50,000 tokens from the 276,632-token validation split, bytes per token 4.0701)</p>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Fraction</th>
+<th>Repeats</th>
+<th>Effective epochs</th>
+<th>Train tokens</th>
+<th>Unigram BPB</th>
+<th>Bigram BPB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.10</td>
+<td>1</td>
+<td>0.10</td>
+<td>50,000</td>
+<td>2.3148</td>
+<td>1.8038</td>
+</tr>
+<tr>
+<td>0.25</td>
+<td>1</td>
+<td>0.25</td>
+<td>125,000</td>
+<td>2.1987</td>
+<td>1.6449</td>
+</tr>
+<tr>
+<td>0.50</td>
+<td>1</td>
+<td>0.50</td>
+<td>250,000</td>
+<td>2.1461</td>
+<td>1.5452</td>
+</tr>
+<tr>
+<td>1.00</td>
+<td>1</td>
+<td>1.00</td>
+<td>500,000</td>
+<td>2.1180</td>
+<td>1.4783</td>
+</tr>
+<tr>
+<td>1.00</td>
+<td>2</td>
+<td>2.00</td>
+<td>1,000,000</td>
+<td>2.1053</td>
+<td>1.5011</td>
+</tr>
+<tr>
+<td>1.00</td>
+<td>4</td>
+<td>4.00</td>
+<td>2,000,000</td>
+<td>2.0996</td>
+<td>1.5252</td>
+</tr>
+</tbody>
+</table></div>
+<p>From 10% to 100% at one copy each, bigram BPB falls 1.8038 -&gt; 1.4783 (0.3255)
+and unigram BPB falls 2.3148 -&gt; 2.1180 (0.1968); the bigram gains more because
+pair contexts improve only when seen. Duplication reverses the bigram: 2x gives
+1.5011 and 4x gives 1.5252, worse than 1.4783, while the unigram edges down to
+2.1053 and 2.0996. Repeating adds no new pairs, and alpha = 1.0 becomes small
+next to doubled or quadrupled counts, so the bigram trusts observed pairs more
+and pays on unseen held-out pairs. These are counting models, not the 14.6M
+transformer; the computation has no randomness. What would change the
+reader's mind: distinct tokens past 500000 still improving BPB, or a
+gradient-trained model showing the same overconfidence under duplication.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.chapters.ch21_data.run --corpus data/tinystories_valid.txt
+</code></pre>
+<h2>What to notice</h2>
+<p>BPB is tokenizer-independent. At 100% the unigram's 2.1180 BPB times
+<code>ln(2) * 4.0701</code> is 5.975 nats per token, matching <code>unigram_nats</code> 5.97538 in
+the JSON.</p>
+<p>A row can show more tokens without more distinct ones: the 4x row repeats the
+same 500000 unique tokens, so its effective epochs are 1.00 * 4 = 4.00.</p>
+<p>No optimizer or architecture is involved, yet data size moves bigram BPB by
+0.3255. The bigram at 500000 tokens is still far above the transformer's
+0.8665; the point is the direction of the data effect, not a model comparison.
+In larger models, repeating data is normal when new text runs out; this is a
+miniature warning that repeat counts raise confidence in seen pairs without
+adding contexts. The docstring notes the transformer version: truncate the
+corpus, make 2x and 4x copies, and run the shared harness once per file.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why is the last row's effective epochs 4.00?</li>
+<li>With <code>count(prev) = 100</code>, <code>count(prev, next) = 0</code>, <code>p_unigram(next) = 0.01</code>
+   and alpha = 1.0, what probability does the bigram give?</li>
+<li>Why did 4x duplication hurt the bigram more than 2x?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>It uses fraction 1.00 of the 500000-token pool and repeats 4 times:
+   1 * 4 = 4.00 epochs over the same tokens.</li>
+<li><code>(0 + 1.0 * 0.01) / (100 + 1.0) = 0.01 / 101</code>, about 0.000099.</li>
+<li>Each repeat scales pair counts while alpha stays 1.0, so the conditional
+   leans more on observed pairs and less on backoff; unseen held-out pairs
+   suffer more.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch20_pipeline.html"><span class="dir">Previous</span><span class="ttl">Chapter 20: The input pipeline</span></a>
+<a class="pager-link next" href="ch22_regularization.html"><span class="dir">Next</span><span class="ttl">Chapter 22: Dropout and weight decay</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

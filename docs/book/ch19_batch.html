@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 19: Batch size and gradient accumulation - smallLM 101</title>
+  <meta name="description" content="A larger batch is often wanted for stability, but memory decides how many rows fit in one forward pass. How do you get a big batch on a small GPU, and what d...">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html" aria-current="page"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html" aria-current="page"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">19</span>
+            <h1>Batch size and gradient accumulation</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch19-batch-title ch19-batch-desc">
+        <title id="ch19-batch-title">Gradient accumulation</title>
+        <desc id="ch19-batch-desc">Four micro-batches of 16 rows are averaged into one gradient, the optimizer steps once per group for 610 steps instead of 2441 on the same 20M-token budget, and the run reaches a val BPB of 1.0596.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="180" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="184" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="140" y="193" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">EFFECTIVE BATCH 64, SAME 20M TOKENS</text>
+<path d="M 240,272 L 280,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 460,272 L 500,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,272 L 720,272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="60" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="236" width="180" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="68" y="242" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="84" y="251" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DATA</text>
+<text x="150" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Micro-batches</text>
+<text x="150" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4 x 16 rows</text>
+<rect x="280" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="236" width="180" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="288" y="242" width="36" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="306" y="251" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ACCUM</text>
+<text x="370" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Accumulate grads</text>
+<text x="370" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mean over 4</text>
+<rect x="500" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="236" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="508" y="242" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="524" y="251" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+<text x="590" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Optimizer step</text>
+<text x="590" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">once per 4 batches</text>
+<rect x="720" y="236" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="236" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="728" y="242" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="748" y="251" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UPDATE</text>
+<text x="810" y="276" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Weight update</text>
+<text x="810" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">610 steps, was 2441</text>
+<text x="480" y="376" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">20M tokens, seed 1; val BPB 1.0596 against a 0.8665 baseline.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Micro-batch input</text>
+<rect x="281" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="319" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Accumulated gradient</text>
+<rect x="463" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="501" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Optimizer step</text>
+<rect x="612" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="650" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Weight update</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch19_batch.html">Open Figure 19 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> A larger batch is often wanted for stability, but memory decides
+how many rows fit in one forward pass. How do you get a big batch on a small
+GPU, and what does it cost in quality if the learning rate is not adjusted?</p>
+<h2>First principles</h2>
+<p>A batch is the set of rows in one forward pass. With <code>batch_size = 16</code> and
+<code>context_size = 512</code>, one forward sees 16 * 512 = 8192 tokens. Each position
+predicts the next token; the average cross entropy is the loss. Backward
+computes a gradient, one partial derivative per parameter for all 14564945
+parameters, and an optimizer step uses those gradients to update weights,
+with the learning rate setting the step size. At 20000000 tokens and 8192
+tokens per step, the baseline takes 2441 steps.</p>
+<p>Memory is set by the micro-batch, the rows in one forward and backward pass.
+Gradient accumulation gets a larger batch without a larger forward: run
+several micro-batches of 16, accumulate their gradients, and take one
+optimizer step. Four micro-batches give an effective batch of 64 rows.</p>
+<h2>The idea</h2>
+<p>Keep chapter 04's model and token budget; change one config default,
+<code>grad_accum = 4</code>. The harness divides each micro-batch loss by 4 before
+backward, so accumulated gradients are the mean over four micro-batches, and
+steps the optimizer once per group of four. Gradients are linear in the batch,
+so this equals one batch of 64 up to rounding. Because the budget is fixed in
+tokens, a 4x larger effective batch gives 4x fewer optimizer steps: 610
+instead of 2441. With <code>lr = 0.001</code> unchanged, the run gets a quarter of the
+updates.</p>
+<h2>Step by step</h2>
+<ol>
+<li><code>tokens_per_step = 16 * 512 * 4 = 32768</code>; <code>steps = 20000000 // 32768 =
+   610</code>; tokens seen are 610 * 32768 = 19988480.</li>
+<li>Each step runs four micro-batches of shape (16, 512) and backpropagates
+   <code>loss / 4</code>, accumulating gradients.</li>
+<li>After the fourth, the harness unscales, clips the gradient norm at 1.0,
+   steps optimizer and scheduler, and zeroes gradients.</li>
+<li>The cosine schedule is built from 610 steps, with 100 warmup steps and
+   floor 0.0001. Validation BPB is 1.3255 at step 200, 1.1313 at 400, 1.0612
+   at 600, and 1.0596 at 610; the baseline at step 610 would have 1831 steps
+   left.</li>
+</ol>
+<pre tabindex="0"><code class="language-text">steps = 20000000 // (16 * 512 * 4)      # 610
+for step in range(steps):
+    for i in range(4):
+        x, y = batcher.next(device)     # (16, 512)
+        _, loss = model(x, y)
+        scaler.scale(loss / 4).backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step(); scheduler.step(); optimizer.zero_grad(set_to_none=True)
+</code></pre>
+<h2>What changed in the code</h2>
+<p>Model code is chapter 04 unchanged (14,564,945 parameters). The one model-side
+change is <code>smalllm/chapters/ch19_batch/model.py</code> line 31: <code>grad_accum: int =
+4</code> in Config. The loop lives in <code>smalllm/core/train.py</code>: line 99 computes
+<code>tokens_per_step = batch_size * context_size * grad_accum</code>, line 100 computes
+<code>steps = budget_tokens // tokens_per_step</code>, lines 120-121 loop over steps and
+micro-batches, line 125 divides the loss by <code>grad_accum</code> before backward, and
+the optimizer steps once per outer iteration. Inherited defaults: batch 16,
+context 512, budget 20000000, lr 0.001, 100 warmup steps, cosine decay to
+0.0001, clip 1.0.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>1.0596</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>544.1</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>36737.4</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>1.0596 is 0.1931 worse than chapter 04's 0.8665, far outside the 0.0008 seed
+noise. Wall time 544.1 s against 556.0 s and 36737.4 against 35962.8 tokens/s
+show the same tokens moved at the same speed. What changed is 610 updates
+instead of 2441 at the same learning rate, so the run is under-trained rather
+than damaged. What would change the reader's mind: batch 64 with a larger
+learning rate and matching warmup, or a longer budget, closing the gap; if it
+still trails at a converged loss, the batch size itself is the problem.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch19_batch
+</code></pre>
+<p>The recorded row is seed 1, from
+<code>smalllm.core.train --chapter ch19_batch --seed 1 --device cuda</code>.</p>
+<h2>What to notice</h2>
+<p>Accumulation does not lower memory: each micro-batch is still 16 rows, and
+peak memory was 7043.1 MB against the baseline 6987.6 MB. If 16 rows do not
+fit, <code>grad_accum</code> will not help.</p>
+<p>The division by <code>grad_accum</code> is what makes four micro-batches equal one batch
+of 64. Without it the accumulated gradient is 4x larger, equivalent to a 4x
+learning rate. Batch size and learning rate are also coupled: a 4x larger
+batch normally needs a larger learning rate or more steps. This chapter holds
+lr at 0.001 to measure that mismatch, and the gap is more than 200 times the
+seed noise.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>With <code>batch_size = 8</code>, <code>context_size = 512</code> and <code>grad_accum = 16</code>, what is
+   the effective batch in rows and tokens per step, and how many steps does
+   20000000 tokens give?</li>
+<li>Why does the harness divide the loss by <code>grad_accum</code> before backward?</li>
+<li>Why did wall time stay near the baseline while held-out BPB got worse?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong></p>
+<ol>
+<li>128 rows, or 128 * 512 = 65536 tokens per step; <code>20000000 // 65536 = 305</code>
+   steps.</li>
+<li>So accumulated gradients are the mean over micro-batches, matching a real
+   batch of 64; the sum would inflate every update 4x.</li>
+<li>Same 20000000 tokens through the same model costs the same compute; 4x
+   fewer updates at the same learning rate means less progress.</li>
+</ol>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch18_precision.html"><span class="dir">Previous</span><span class="ttl">Chapter 18: Precision and speed under the hood</span></a>
+<a class="pager-link next" href="ch20_pipeline.html"><span class="dir">Next</span><span class="ttl">Chapter 20: The input pipeline</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

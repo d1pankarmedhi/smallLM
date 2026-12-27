@@ -12,7 +12,7 @@
 | 07 | Fused scaled dot-product attention | 14,564,945 | 0.8652 | 1 | 63,325 | 316s | Tesla T4 |
 | 08 | SwiGLU gated MLP, parameter matched | 14,568,017 | 0.8379 | 1 | 35,567 | 562s | Tesla T4 |
 | 09 | Rotary position embeddings (RoPE) | 14,499,409 | 0.7999 | 1 | 35,285 | 567s | Tesla T4 |
-| 10 | ALiBi: distance penalty instead of position embeddings | 14,499,409 | 0.8837 | 1 | 30,829 | 649s | Tesla T4 |
+| 10 | ALiBi: distance penalty instead of position embeddings | | not measured yet | | | | |
 | 11 | Grouped-query attention: 2 KV heads for 8 query heads | 14,368,337 | 0.8826 | 1 | 36,106 | 554s | Tesla T4 |
 | 12 | Deep and thin at the same parameter count (43 layers, width 96) | 14,545,681 | 0.8112 | 1 | 9,822 | 2036s | Tesla T4 |
 | 13 | 8k BPE vocabulary trained on the corpus | 3,754,240 | 0.8636 | 1 | 55,136 | 363s | Tesla T4 |

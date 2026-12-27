@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 03: Single-head causal attention - smallLM 101</title>
+  <meta name="description" content="Can the model choose what to read from its history instead of using fixed slots?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html" aria-current="page"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html" aria-current="page"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 0: Earn the transformer</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">03</span>
+            <h1>Single-head causal attention</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch03_attention-title ch03_attention-desc">
+        <title id="ch03_attention-title">Single-head causal attention</title>
+        <desc id="ch03_attention-desc">The chapter 03 single-head causal attention path: tokens form query, key and value projections, are scored by q k transpose over sqrt(d), masked and softmaxed over earlier positions, and mixed as a weighted sum of values, with 12,998,097 parameters.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="236" height="12" rx="2" fill="#f5f5f5"/><text x="154" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SINGLE-HEAD ATTENTION: 12,998,097 PARAMS</text>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="64" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="118" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Tokens</text>
+<text x="118" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">B x T, d=128</text>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="248" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PROJ</text>
+<text x="298" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">QKV projections</text>
+<text x="298" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one head, d=128</text>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="412" y="258" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="424" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QK</text>
+<text x="478" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scaled scores</text>
+<text x="478" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">q k^T / sqrt(d)</text>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="592" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="608" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MASK</text>
+<text x="658" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Causal softmax</text>
+<text x="658" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mask, softmax</text>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="772" y="258" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="786" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="838" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Weighted V sum</text>
+<text x="838" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">attention output</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Attention step</text>
+<rect x="366" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="404" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch03_attention.html">Open Figure 03 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Can the model choose what to read from its history instead of
+using fixed slots?</p>
+<h2>First principles</h2>
+<p>Chapter 02's MLP reads a fixed 64-token window: every slot has weights in
+<code>fc1</code>. Attention keeps history variable. Each position is projected into a
+query, key, and value. For position i, query <code>q_i</code> (length 128) is dotted with
+key <code>k_j</code> of every earlier position j &lt;= i, scaled by <code>1 / sqrt(128)</code>, and
+softmaxed so weights over j sum to 1. The output is the weighted sum of value
+vectors <code>v_j</code>. Weights depend on the tokens, so the same slot reads different
+places on different inputs.</p>
+<p>Causal means position i cannot see position j &gt; i. The code masks those
+scores to <code>-inf</code> with <code>tril</code> before softmax, so their weights are zero;
+predicting token i+1 sees only tokens 0 through i. The model stays plain on
+purpose: one head, no residual path, no LayerNorm, no feed-forward block.
+Shape <code>(B, T, 128)</code> runs through one attention mix to logits <code>(B, T, 50257)</code>.
+It has 12,998,097 parameters, with <code>context_size = 128</code> and
+<code>vocab_size = 50257</code>. The idea comes from the attention mechanism of Bahdanau
+et al. (2015) and the transformer of Vaswani et al. (2017).</p>
+<h2>The idea</h2>
+<p>Replace the concatenated window with one attention mix per position. Each
+position forms a query, compares it with earlier keys, and takes a weighted
+sum of their values. Because weights come from token vectors rather than slot
+indices, the model chooses what to read. This chapter isolates attention;
+chapter 04 adds the rest of the transformer.</p>
+<h2>Step by step</h2>
+<p>Use <code>B = 2</code>, <code>T = 8</code>, and width <code>C = 128</code>.</p>
+<ol>
+<li>Look up 8 token ids per row in <code>token_embedding</code> (50,257 x 128) and add a
+   learned <code>position_embedding</code> for positions 0 to 7, giving <code>x</code> of shape
+   <code>(2, 8, 128)</code>.</li>
+<li>Project <code>x</code> three ways: <code>q = q_proj(x)</code>, <code>k = k_proj(x)</code>, <code>v = v_proj(x)</code>.
+   With one head, each has shape <code>(2, 8, 128)</code>.</li>
+<li>Compute scores <code>q @ k^T / sqrt(128)</code>, shape <code>(2, 8, 8)</code>. Entry <code>(i, j)</code> is
+   the raw relevance of position j to position i.</li>
+<li>Fill entries with j &gt; i with <code>-inf</code> using <code>tril[:T, :T]</code>, then take
+   softmax over the last axis; row i sums to 1 over j &lt;= i.</li>
+<li>Mix values: <code>out = weights @ v</code> of shape <code>(2, 8, 128)</code>. Apply dropout,
+   <code>out_proj</code>, and dropout again.</li>
+<li>
+<p>Pass <code>out</code> through <code>lm_head</code> to get logits <code>(2, 8, 50257)</code> and compute
+   cross entropy against the targets.</p>
+<p>x = token_embedding[idx] + position_embedding(arange(T))
+q, k, v = x @ Wq, x @ Wk, x @ Wv
+scores = (q @ k.transpose(-2, -1)) / sqrt(128)
+scores = where(tril[:T, :T] == 0, -inf, scores)
+weights = softmax(scores, dim=-1)
+out = weights @ v
+logits = lm_head(out)</p>
+</li>
+</ol>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch03_attention/model.py</code> defines the single-head model.
+<code>Config</code> (lines 25-29) sets <code>vocab_size = 50257</code>, <code>context_size = 128</code>,
+<code>n_embd = 128</code>, <code>dropout = 0.1</code>. <code>CausalSelfAttention</code> starts at line 32; q,
+k, v projections are lines 37-39 and run at lines 52-54. Scores are line 57,
+mask line 58, softmax line 60, value mix line 62, and <code>out_proj</code> line 63.
+<code>LanguageModel</code> (line 66) adds token and position embeddings at line 91,
+applies the attention mix at line 92, then <code>lm_head</code> at line 94. Parameter
+count is 12,998,097.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Wall time</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>not measured yet</td>
+</tr>
+</tbody>
+</table></div>
+<p>No measured row exists yet, so there is no BPB to compare with chapter 04's
+0.8665. Shapes and 12,998,097 parameters are verified from the code; quality
+is not. A run on the same split and token budget would show what the
+attention mix buys over chapter 02's fixed window.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch03_attention --seed 1 --device cuda
+</code></pre>
+<h2>What to notice</h2>
+<p>The causal mask makes training match generation: row i reads j &lt;= i, never
+j &gt; i. Without it, the model could peek at the next token during training and
+its loss would fall for a reason absent at generation.</p>
+<p>One head means one 128-wide query, key, and value space. Chapter 04 reshapes
+the same projections into 8 heads of 16 dimensions each, so each head can
+score a different relation; the projection width stays 128.</p>
+<p>This model has no residual connection and no normalization. Its output is one
+attention mix followed directly by a linear head. Chapter 04 adds two
+residual sublayers per block, LayerNorm, and 8 stacked blocks; attention
+alone is not the whole architecture.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why is the dot product divided by <code>sqrt(128)</code>, and what happens without
+   it?</li>
+<li>For <code>B = 2</code>, <code>T = 8</code>, what are the shapes of q, the score matrix, and the
+   weights?</li>
+<li>Why can position 5 attend to positions 0 through 5 but not positions 6
+   and 7?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> The scale keeps scores from growing with dimension; otherwise
+softmax moves toward one-hot values and gradients shrink. For d = 128 the
+scale is <code>sqrt(128)</code>. q has shape <code>(2, 8, 128)</code>; scores and weights have
+shape <code>(2, 8, 8)</code>. The causal mask sets entries j &gt; i to <code>-inf</code>, so row 5
+weights only positions 0 through 5 and row 0 only position 0.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch02_mlp.html"><span class="dir">Previous</span><span class="ttl">Chapter 02: The fixed-window MLP</span></a>
+<a class="pager-link next" href="ch04_transformer.html"><span class="dir">Next</span><span class="ttl">Chapter 04: The transformer baseline</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

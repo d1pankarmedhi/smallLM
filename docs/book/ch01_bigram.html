@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 01: Counting bigrams - smallLM 101</title>
+  <meta name="description" content="What is the simplest model that learns anything from data at all?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html" aria-current="page"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html" aria-current="page"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 0: Earn the transformer</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">01</span>
+            <h1>Counting bigrams</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch01_bigram-title ch01_bigram-desc">
+        <title id="ch01_bigram-title">Counting bigrams</title>
+        <desc id="ch01_bigram-desc">The chapter 01 bigram flow: the training token stream is counted into a sparse pair table of 268,268 parameters, smoothed by backoff to the unigram distribution, and turned into a next-token distribution that scores 1.3245 BPB.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="192" height="12" rx="2" fill="#f5f5f5"/><text x="132" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BIGRAM: COUNT, BACK OFF, PREDICT</text>
+<path d="M 240,288 L 280,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 460,288 L 500,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 680,288 L 720,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="60" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="60" y="252" width="180" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="68" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="82" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TOK</text>
+<text x="150" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token stream</text>
+<text x="150" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">train split</text>
+<rect x="280" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="280" y="252" width="180" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="288" y="258" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="302" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CNT</text>
+<text x="370" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Count pairs</text>
+<text x="370" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sparse, 268,268 params</text>
+<rect x="500" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="500" y="252" width="180" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="508" y="258" width="40" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="528" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SMOOTH</text>
+<text x="590" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Backoff smoothing</text>
+<text x="590" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">alpha = 1.0</text>
+<rect x="720" y="252" width="180" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="720" y="252" width="180" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="728" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="742" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="810" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Next-token dist</text>
+<text x="810" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPB 1.3245</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Count table</text>
+<rect x="350" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="388" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+<rect x="526" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="564" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Measured output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch01_bigram.html">Open Figure 01 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> What is the simplest model that learns anything from data at
+all?</p>
+<h2>First principles</h2>
+<p>A token is one integer id from the 50,257-token GPT-2 vocabulary. A language
+model turns a sequence of ids into a probability for the next id. Chapter 00
+left us with a unigram table: it scores each token by its own frequency and,
+at 2.0799 BPB, ignores what came before. The next question is whether the
+previous token helps.</p>
+<p>A bigram model conditions on exactly one previous token: <code>p(next | prev)</code>.
+For each previous token it keeps a row of counts over the tokens that
+followed it in the training split. There are 5,256,022 training tokens and
+268,268 distinct <code>(prev, next)</code> pairs, so the stored table has 268,268
+entries. The result table reports that count under Params; no gradients are
+involved.</p>
+<p>Raw counting fails on held-out text: an unseen pair gets probability zero
+and <code>-ln 0</code> is infinite, so one unseen pair makes the average validation loss
+infinite. The fix is backoff to the unigram distribution with smoothing
+weight <code>alpha = 1.0</code>:</p>
+<pre tabindex="0"><code>p(next | prev) = (count(prev, next) + alpha * p_unigram(next))
+                 / (count(prev) + alpha)
+</code></pre>
+<h2>The idea</h2>
+<p>Count every adjacent pair in the training split, then smooth each row toward
+the unigram frequency of the next token. This is maximum likelihood for a
+bigram model with a backoff prior, the classical n-gram idea from Shannon
+(1948). There are no gradients, no optimizer, and no neural network; the
+model learns from data and sets the bar the neural chapters must clear.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Tokenize the corpus and split it as in chapter 00: 5,256,022 training
+   tokens and 276,632 validation tokens.</li>
+<li><code>fit</code> builds the unigram distribution first, with <code>+1</code> smoothing over all
+   50,257 tokens. Then it walks the training ids in adjacent pairs and
+   increments <code>rows[prev][next]</code>. The walk produces 268,268 distinct pairs.</li>
+<li><code>log_prob</code> handles a new context: if <code>prev</code> has no row, return
+   <code>log(p_unigram(next))</code>. Otherwise it uses the formula above with
+   <code>alpha = 1.0</code>, where <code>total</code> is the row sum.</li>
+<li><code>evaluate_nats</code> averages <code>-log_prob(prev, next)</code> over the first 200,000
+   validation tokens (line 106), then converts nats per token to BPB with
+   4.0701 bytes per token.</li>
+<li>
+<p>For a sample, start from the prompt "Once upon a time" (4 token ids) and
+   draw 80 new tokens from the backoff distribution for the last token.</p>
+<p>for i in range(len(train_tokens) - 1):
+    rows[train_tokens[i]][train_tokens[i + 1]] += 1
+p = (count(prev, next) + alpha * p_unigram(next)) / (row_total + alpha)</p>
+</li>
+</ol>
+<h2>What changed in the code</h2>
+<p>This is the first learned model and still a script:
+<code>smalllm/chapters/ch01_bigram/run.py</code>. <code>BigramModel</code> starts at line 33;
+<code>fit</code> starts at line 40 and builds the count table; <code>log_prob</code> is at line 55
+and applies the backoff formula at line 63. <code>evaluate_nats</code> is at line 67 and
+<code>sample</code> at line 74. The smoothing weight defaults to <code>alpha = 1.0</code> at line
+96. There is no gradient step anywhere.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>268268</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>1.3245</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Bytes per token</td>
+<td>4.0701</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>6.7</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>cpu</td>
+</tr>
+</tbody>
+</table></div>
+<p>1.3245 BPB is 0.7554 below the unigram floor of 2.0799, so the previous
+token does carry usable information. It is still 0.4580 above chapter 04's
+0.8665, because one token of history cannot see grammar or story structure.
+The count is deterministic for a fixed split and alpha, so there is no seed
+noise; changing either changes the number, so compare at the same alpha and
+split.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.chapters.ch01_bigram.run --corpus data/tinystories_valid.txt
+</code></pre>
+<h2>What to notice</h2>
+<p>The 268,268 "Params" in the table are stored pair counts, not learned
+weights. A model can be a real baseline without a single gradient step, and
+fitting it takes 6.7 seconds on CPU against 556 seconds for chapter 04 on a
+Tesla T4.</p>
+<p>Backoff keeps the validation loss finite. With <code>alpha = 0</code>, a single unseen
+pair gets probability zero and the average loss becomes infinite. At
+<code>alpha = 1.0</code>, frequent previous tokens follow their counts closely; a rare
+or unseen previous token leans on the unigram probabilities.</p>
+<p>The limit is the one-token history. A bigram can learn common word pairs, but
+it cannot use the subject from ten tokens back. Chapter 02 widens the window
+to 64 tokens with an MLP, chapter 03 makes the window content-based with
+attention, and chapter 04 reaches 0.8665.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why does an unsmoothed bigram table fail on held-out text?</li>
+<li>What does the model return for a previous token that never appeared in
+   training?</li>
+<li>Why does the bigram score 1.3245 while the uniform model scores 3.837?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> An unseen pair has count zero, which gives probability zero and
+infinite negative log likelihood; one such pair ruins the whole average. An
+unseen previous token has no row, so <code>log_prob</code> returns
+<code>log(p_unigram(next))</code>, the Laplace-smoothed unigram probability. The bigram
+learns from the counts of adjacent pairs in training, while the uniform model
+uses the same probability for all 50,257 tokens; the bigram's 1.3245 BPB
+reflects that data.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch00_metric.html"><span class="dir">Previous</span><span class="ttl">Chapter 00: The instrument</span></a>
+<a class="pager-link next" href="ch02_mlp.html"><span class="dir">Next</span><span class="ttl">Chapter 02: The fixed-window MLP</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

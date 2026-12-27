@@ -9,6 +9,8 @@ then get faster, smaller and better, with every claim checked against a number.<
 <img src="https://img.shields.io/badge/chapters-30-informational" alt="30 chapters built, 43 planned">
 <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 
+<p><a href="https://d1pankarmedhi.github.io/smallLM/">Read the book online as a textbook</a></p>
+
 </div>
 
 ## What this is
@@ -47,7 +49,7 @@ generation faster without touching the weights.
 | 07 | Fused scaled dot-product attention | 14,564,945 | 0.8652 | 1 | 63,325 | 316s | Tesla T4 |
 | 08 | SwiGLU gated MLP, parameter matched | 14,568,017 | 0.8379 | 1 | 35,567 | 562s | Tesla T4 |
 | 09 | Rotary position embeddings (RoPE) | 14,499,409 | 0.7999 | 1 | 35,285 | 567s | Tesla T4 |
-| 10 | ALiBi: distance penalty instead of position embeddings | 14,499,409 | 0.8837 | 1 | 30,829 | 649s | Tesla T4 |
+| 10 | ALiBi: distance penalty instead of position embeddings | | not measured yet | | | | |
 | 11 | Grouped-query attention: 2 KV heads for 8 query heads | 14,368,337 | 0.8826 | 1 | 36,106 | 554s | Tesla T4 |
 | 12 | Deep and thin at the same parameter count (43 layers, width 96) | 14,545,681 | 0.8112 | 1 | 9,822 | 2036s | Tesla T4 |
 | 13 | 8k BPE vocabulary trained on the corpus | 3,754,240 | 0.8636 | 1 | 55,136 | 363s | Tesla T4 |
@@ -152,8 +154,10 @@ JSON.
 - The best single change is **Muon**, the optimizer: `0.7679` against the
   baseline `0.8665` (`-0.099`). Mechanics are a chapter-17 thing, not an
   architecture trick.
-- **RoPE** is the best architecture change: `0.7999` (`-0.067`). The other
-  position scheme, **ALiBi**, went the other way at `0.8837`.
+- **RoPE** is the best architecture change: `0.7999` (`-0.067`). An early
+  **ALiBi** run scored `0.8837`, but a bug in its mask zeroed the causal bias,
+  so that run only showed chapter 04 without position embeddings. The mask is
+  fixed and chapter 10 awaits a new T4 run; see `results/invalid/README.md`.
 - **SwiGLU** (`0.8379`) and **scaled residual init** (`0.8465`) both helped.
 - **Deep and thin** (43 layers, width 96, same parameter count) reached
   `0.8112` in 34 minutes; the width-128 baseline reached `0.8665` in 9. Deep
@@ -223,6 +227,9 @@ python -m smalllm.core.train --chapter ch13_vocab --corpus data/tinystories_vali
 # several chapters over several seeds, then the table
 python scripts/run_chapters.py --chapters ch04_transformer,ch05_tying --seeds 1,2,3
 python scripts/results_table.py          # rebuilds docs/RESULTS.md and the README table
+
+# rebuild the GitHub Pages textbook under docs/ (index.html, book/, assets/)
+python scripts/build_site.py
 ```
 
 Chapters 00, 01, 20 and 21 are standalone scripts run as modules
@@ -258,8 +265,9 @@ smalllm/
               optim (AdamW, Muon, WSD), train CLI, checkpoint, results
   chapters/   one folder per chapter (model.py, or run.py for the counting ones)
 data/         prepare_tinystories.py, prepare_tokenizer.py, data.txt (small fixture)
-docs/         RESULTS.md, chapters/<id>.md with a page per chapter,
-              diagrams/<id>.html with one figure per chapter
+docs/         the GitHub Pages textbook (index.html, book/, assets/, .nojekyll),
+              RESULTS.md, chapters/<id>.md (prose source), diagrams/<id>.html
+DESIGN.md     design direction for the textbook site (palette, type, dials)
 scripts/      run_chapters.py, results_table.py, bench_generation.py,
               build_diagram.py, diagram_kit.py, diagram_specs/
 results/      measured JSON per chapter and seed, checkpoints stay untracked
@@ -274,7 +282,8 @@ research/     00-plan.md and the four evidence briefs behind the plan
 - One seed for most rows, so deltas under ~0.002 are noise.
 - The inference speed table above is CPU and random weights, a shape
   comparison of the decoding paths, not a tuned GPU benchmark.
-- Chapters 02, 03 and 22 have code but no measured row yet (T4 quota).
+- Chapters 02, 03, 10 and 22 have code but no valid measured row yet (T4
+  quota); chapter 10's first run is invalidated under `results/invalid/`.
 
 ## License
 

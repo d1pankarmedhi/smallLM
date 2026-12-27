@@ -6,27 +6,80 @@
 step, so each step allocates a new tensor and copies the whole history in.
 What does that cost?
 
-**What changed:** Same model and weights as chapter 23; only the cache layout
-differs, in `smalllm/chapters/ch24_static_cache/model.py`. `generate` (lines
-171-228) allocates one fixed buffer per layer, shaped (B, n_head,
-context_size, head_dim), and each step writes the new k and v in place at
-`pos` with a slice assignment (lines 95-99). `attention_from_cache` (lines
-67-81) treats the first `length = pos + T` slots as valid and fills every slot
-at or past `length` with -inf before the softmax.
+## First principles
 
-**Why it works:** Two wins. First, the buffer never moves or reallocates: one
-slice store per layer replaces an allocation plus a full copy. Second, the
-buffer size is `context_size` however many tokens have been generated, so
-every decode step runs on identical shapes, which CUDA graph capture needs
-later. `inference_mode` drops the autograd view and version bookkeeping on the
-buffers. When the buffer is full, the last `context_size` tokens are
-re-prefilled and the position resets.
+Chapter 23's cache holds keys and values shaped (B, n_head, S, head_dim), with
+`head_dim = 16` and S positions so far. With the default config (B = 1,
+n_head = 8, context_size = 512), one k cache at full length is
+1 * 8 * 512 * 16 = 65536 values; k and v across 8 layers in float32 are
+65536 * 2 * 8 * 4 = 4194304 bytes, about 4 MB.
 
-**Result:** Identical to chapter 04 by design (same model, different
-generation path), so there is no chapter JSON: this row is not measured yet.
-The gain is speed, measured by the generation path
-(`scripts/bench_generation.py`, `results/inference_bench.json`), not by BPB.
-The chapter 04 row, from `results/ch04_transformer.json`:
+At length S, `torch.cat([past_k, k], dim=2)` allocates a new
+(B, n_head, S, head_dim) tensor, copies all S past entries plus the new one,
+and discards the old one. Over 512 tokens that is 512 copies per layer, with
+lengths summing to roughly 1 + 2 + ... + 512 = 131328 positions times k and
+v. The shape changes every step, so a CUDA graph, a recorded fixed kernel
+sequence, cannot capture it.
+
+## The idea
+
+Preallocate one fixed k and v buffer per layer, sized to `context_size`,
+writing new keys and values in place. Attention reads the whole buffer,
+treats the first `length` slots as valid, and masks the rest to -inf before
+softmax. The buffer never reallocates, every decode step has the
+same shapes, and `@torch.inference_mode()` replaces `torch.no_grad()`.
+
+## Step by step
+
+1. `generate` allocates per block `k_buf` and `v_buf` shaped (B, n_head,
+   context_size, head_dim); default (1, 8, 512, 16), benchmark (1, 4, 128, 16).
+2. Prefill: `idx_cond = idx[:, -ctx:]`, then `self(idx_cond, caches=caches,
+   pos=0)`. For an 8-token prompt, q, k, v are (B, 8, 8, 16), slice-written to
+   slots 0..7. Scores `q @ k_buf^T` are (B, 8, 8, 512); the mask keeps
+   `tril[0:8, 0:8]` and sets the rest to -inf. Sample the first token;
+   `cache_pos = 8`.
+3. Decode: while `cache_pos < context_size`, call `self(idx_next,
+   caches=caches, pos=cache_pos)` with T = 1; slice writes store k and v at
+   slot `cache_pos`. `attention_from_cache` gets `length = cache_pos + 1`;
+   scores are (B, H, 1, context_size), the valid row is
+   `tril[length - 1 : length, :length]`, and the rest is -inf.
+4. At `cache_pos == context_size`, re-prefill `idx[:, -context_size:]` with
+   `pos = 0`; writes overwrite from slot 0. `@torch.inference_mode()` and
+   `self.eval()` turn off autograd and dropout; training uses `forward` without
+   a cache.
+
+```text
+caches = [(zeros(B, H, ctx, D), zeros(B, H, ctx, D)) for layer in layers]
+logits, _ = model(prompt, caches=caches, pos=0)     # writes slots 0..L-1
+pos = prompt.shape[1]
+# per decode step:
+k_buf[:, :, pos : pos + T, :] = k                  # in place
+length = pos + T
+wei = q @ k_buf^T * head_dim**-0.5
+valid = tril[length - T : length, :length] inside first `length` columns
+wei = wei.masked_fill(~valid, -inf)
+out = softmax(wei) @ v_buf
+```
+
+## What changed in the code
+
+`smalllm/chapters/ch24_static_cache/model.py`, same weights and parameter names
+as chapter 23. `attention_from_cache` (lines 67-81) scores against the full
+buffer (line 73), builds the valid mask (line 78), fills invalid slots with
+-inf (line 79), and applies v_buf (line 81). `CausalSelfAttention.forward`
+(lines 83-102) keeps no-cache attention (89-93), writes in place (97-98), and
+calls `attention_from_cache` (99). `LanguageModel.forward` (lines 153-169)
+accepts `caches` and `pos`; `generate` (lines 171-228) allocates buffers
+(190-198), prefills (201-202), decodes or rolls (210-220), under
+`@torch.inference_mode()` (171).
+
+## Result
+
+Identical to chapter 04 by design (same model, different generation path), so
+there is no chapter JSON: this row is not measured yet. The gain is speed,
+measured by the generation path (`scripts/bench_generation.py`,
+`results/inference_bench.json`), not by BPB. The chapter 04 row, from
+`results/ch04_transformer.json`:
 
 | Field | Value |
 |---|---|
@@ -36,12 +89,47 @@ The chapter 04 row, from `results/ch04_transformer.json`:
 | Wall time (s) | 556.0 |
 | Device | Tesla T4 |
 
-**Run it:**
+On the same CPU run as chapter 23 (`vocab_size = 50257`, `context_size = 128`,
+`n_embd = 64`, `n_head = 4`, `n_layer = 2`, random weights, greedy, 100 new
+tokens), chapter 23's growing cache takes 4.4249 ms/token (225.99 tokens/s)
+and the fixed-buffer path takes 4.3152 ms/token (231.74 tokens/s), about 2.5%
+faster. Both beat chapter 04's naive 8.0851 ms/token (123.68 tokens/s), and
+both match its greedy tokens.
+
+## Run it
 
 ```sh
 colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch24_static_cache
 ```
 
-**What to notice:** The 0.8665 row is chapter 04's: preallocating the cache
-cannot change what the model predicts, only how fast it says it, so read the
-per-token time of the benchmark.
+## What to notice
+
+The static cache does not reduce attention arithmetic: `attention_from_cache`
+multiplies q against the full `context_size` buffer, scoring masked slots. The
+win is removing per-step `torch.cat` allocation and copy and keeping shapes
+fixed; at 128 slots, 4.4249 -> 4.3152 ms/token.
+
+The mask is the correctness condition: slots 0..length-1 use the last T rows
+of the lower triangle, later slots are -inf, so their weight is zero and v
+entries add nothing. Without it, unused zero slots shift every output.
+
+The buffer is `context_size` slots regardless of generated tokens: the
+benchmark uses 107 of 128. The docstring notes fixed shapes are what CUDA graph
+capture needs later; this chapter captures none.
+
+## Check yourself
+
+1. Why can unused buffer slots be ignored safely?
+2. With `length = 100` and T = 1 in a 512-slot buffer, which mask entries are
+   True?
+3. What changes from chapter 23, and what stays identical?
+
+**Answers.**
+
+1. They are masked to -inf before softmax, so their probability is zero and
+   their value entries add nothing.
+2. The row is True for columns 0..99 and False for 100..511: the last used row
+   of the lower triangle on the first 100 slots.
+3. Storage changes to fixed per-layer buffers shaped (B, n_head,
+   context_size, head_dim), written in place, with a valid-slot mask; weights,
+   parameter count, prefill/decode order, window roll and tokens stay the same.

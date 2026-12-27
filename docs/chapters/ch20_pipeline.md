@@ -5,28 +5,72 @@
 **Question:** The model only sees batches of token windows. Where do those
 windows come from, and what does the cheapest way to produce them look like?
 
-**What changed:** Nothing in the model. This chapter compares three ways to feed
-the same tokens to the same `Batcher` interface, measured in
-`smalllm/chapters/ch20_pipeline/run.py`:
+## First principles
 
-1. the old approach: build every sliding window (stride 1, context 256) as a
-   tensor and keep them in Python lists, the way the original `TextDataset`
-   did;
-2. the harness `Batcher`: keep one flat token tensor and slice random windows
-   on the fly in `next()`;
-3. a `DataLoader` over a `TensorDataset` of materialized windows, with
-   `num_workers` 0, 2 and 4.
+The model reads batches of token ids, not text. A token is a vocabulary index;
+the tokenizer (`vocab_size` 50257) turns TinyStories into one flat tensor. The
+training split has 5256022 tokens and validation has 276632; this experiment
+uses the first 200000 training tokens.
 
-**Why it works:** A window is a view, not a copy. Slicing one tensor with
-`tokens[starts[:, None] + offsets]` costs a few microseconds and a batch of
-memory. Materializing 199,744 windows as separate tensors costs seconds of
-startup and a gigabyte of RAM for the same data. Workers help only when there
-is real per-sample CPU work (tokenization, augmentation); when the per-sample
-work is an array index, process spawn and queue overhead dominate, especially
-on Windows where workers start with `spawn`.
+A window is one training example: `x = tokens[i : i + 256]`,
+`y = tokens[i + 1 : i + 257]`. The model sees 256 positions
+(`context_size = 256`) and predicts the next token at each, so `y` is `x`
+shifted by one. With stride 1 there are 200000 - 256 = 199744 windows, all
+views into the same array; one token appears in up to 256 windows. The old
+`TextDataset` pattern builds all 199744 windows as tensors in two Python lists,
+creating 399488 tensor objects for data already in one array. Adding
+`DataLoader` workers also fails here: slicing is cheap, and there is no
+per-sample CPU work to parallelize.
 
-**Result** (measured on TinyStories, `results/ch20_pipeline_seed1337.json`,
-CPU, slice of 200,000 tokens, context 256, stride 1):
+## The idea
+
+Keep one flat tensor and slice batches on demand. `Batcher.next` draws 32
+random starts, adds `arange(256)` to form an index grid of shape (32, 256), and
+gathers `tokens[idx]` and `tokens[idx + 1]`. The script compares that with a
+`DataLoader` over a `TensorDataset` at `num_workers` 0, 2 and 4. Workers pay
+off when `__getitem__` does real CPU work such as tokenization, decoding or
+augmentation; on a `TensorDataset` each item is a tuple lookup, so process
+spawn and queues dominate, especially on Windows where each worker imports
+torch again.
+
+## Step by step
+
+1. Tokenize TinyStories, split 95/5, and take `corpus.train[:200000]`.
+2. `materialize_windows` loops `i` from 0 to 199743, appending
+   `torch.tensor(ids[i:i+256])` and `torch.tensor(ids[i+1:i+257])`: 399488
+   tensors. Setup takes 10.78 s; memory grows by 1068.2 MB.
+3. `Batcher(slice_tokens, 256, 32, seed=1337)` keeps the tensor and
+   `offsets = arange(256)`. Each `next(device)` samples 32 starts from
+   `[0, len(tokens) - 257)`, builds `idx` of shape (32, 256), and returns
+   `x = tokens[idx]` and `y = tokens[idx + 1]`. One batch is 8192 tokens.
+4. There are 199744 / 32 = 6242 batches; streaming all takes 0.796 s, or
+   7844.1 batches/s. Setup is 0.00 s and memory grows by 0.3 MB because the
+   token tensor already exists.
+5. `TensorDataset` of the first 2048 windows, batch 32, shuffle on, 64
+   batches: 0 workers 0.026 s (2506.4 batches/s); 2 workers 2.959 s (21.6);
+   4 workers 3.964 s (16.1).
+
+```text
+offsets = arange(256)                          # (256,)
+starts = randint(0, len(tokens) - 257, (32,))  # (32,)
+idx = starts[:, None] + offsets[None, :]       # (32, 256)
+x = tokens[idx]                                # (32, 256)
+y = tokens[idx + 1]                            # (32, 256)
+```
+
+## What changed in the code
+
+No model code. `smalllm/chapters/ch20_pipeline/run.py` measures:
+`materialize_windows` (line 59) builds the old lists, `loader_throughput`
+(line 77) times a `DataLoader` at one worker count, and `main` (line 99) runs
+everything. Defaults: `--context 256`, `--stride 1`, `--slice-tokens 200000`,
+`--batch-size 32`, `--max-loader-items 2048`, `--workers 0,2,4`. The slicer is
+`Batcher` in `smalllm/core/data.py` (class line 63, `next` line 75).
+
+## Result
+
+(measured on TinyStories, `results/ch20_pipeline_seed1337.json`, CPU, slice of
+200,000 tokens, context 256, stride 1):
 
 | Approach | Setup (s) | Memory (MB) | Batches/s |
 |---|---|---|---|
@@ -39,14 +83,45 @@ CPU, slice of 200,000 tokens, context 256, stride 1):
 | 2 | 64 | 2.959 | 21.6 |
 | 4 | 64 | 3.964 | 16.1 |
 
-**Run it:**
+On-the-fly slicing removes the 10.78 s setup and the 1068.2 MB footprint; 0.3
+MB is the measured RSS delta because the token tensor is loaded before timing.
+The `DataLoader` rows warn: 2 workers ran at 21.6 batches/s against 2506.4 at
+0 workers, and 4 at 16.1, because each item is an index lookup and workers pay
+spawn and queue costs. What would change the reader's mind: if `__getitem__`
+had to tokenize text or decode images, workers would overlap real CPU work;
+and for a corpus too large to materialize, slicing is the only option.
+
+## Run it
 
 ```sh
 python -m smalllm.chapters.ch20_pipeline.run --corpus data/tinystories_valid.txt
 ```
 
-**What to notice:** The on-the-fly batcher needs 0.0 s of startup against 10.78 s, and 0.3 MB
-against 1068.2 MB of memory. Adding DataLoader workers
-made throughput about 100x worse here, because there is nothing for a process
-to do that a slice does not already do faster. The lesson is to measure the
-pipeline before parallelizing it.
+## What to notice
+
+A window is a view: keeping the flat tensor means the 200000 tokens exist
+once, while the old approach made 399488 tensors whose contents overlap; its
+1068.2 MB is far above the Batcher's 0.3 MB.
+
+`Batcher.next` samples starts with replacement on every batch, so windows can
+repeat across batches, while a shuffled `DataLoader` visits each of the 2048
+windows once per epoch. The timing compares feeding mechanics, not identical
+sampling. `Batcher` uses its own `torch.Generator` seeded with the run seed, so
+the harness is reproducible.
+
+## Check yourself
+
+1. A 500000-token slice has context 256 and stride 1. How many windows exist,
+   and how many bytes is one `x` batch with batch size 32 in `torch.long`?
+2. Why does the Batcher row show only 0.3 MB?
+3. Why were 2 and 4 DataLoader workers slower than 0?
+
+**Answers.**
+
+1. 500000 - 256 = 499744 windows; 32 * 256 = 8192 ids at 8 bytes each gives
+   65536 bytes, or 64 KB.
+2. The 200000-token tensor is already in memory; only the Batcher and its
+   offsets are added, while the old approach added 399488 tensors and 1068.2
+   MB.
+3. The per-item work is an in-memory lookup, so workers add spawn time
+   (re-importing torch) and queue copying with no CPU work to overlap.

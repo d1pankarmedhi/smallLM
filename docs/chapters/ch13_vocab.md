@@ -7,22 +7,65 @@ vocabulary: at width 128 with the 50,257-token GPT-2 table, the token
 embedding and the untied output head are about 12.9M of the 14.56M parameters.
 Can a smaller tokenizer give that budget back?
 
-**What changed:** Only the vocabulary settings, in
-`smalllm/chapters/ch13_vocab/model.py` (Config, lines 30-32): `vocab_size =
-8192` and `tokenizer_path = "data/tokenizer_8k.json"`. The model code is
-chapter 04's. The 8,192-token BPE is trained on the corpus and loaded through
-`tokenizer_path`; the file is built by `data/prepare_tokenizer.py`.
+## First principles
 
-**Why it works:** Shrinking the vocabulary from 50,257 to 8,192 takes the two
-big tables from about 12.9M parameters to about 2.1M, so the whole model gets
-roughly 3.9x smaller. The trade is real: each token covers fewer characters,
-so the same 512-token window holds less text and a fixed 20M token budget sees
-fewer bytes. Cross entropy per token is therefore not comparable across
-tokenizers, while bits per byte normalizes the loss by the bytes of text the
-tokens represent. That is the small-vocabulary lesson of TinyStories-top-10k
-(Eldan and Li, 2023).
+A tokenizer turns text into tokens: integers that index a fixed vocabulary.
+The model looks up each token in an embedding table of shape
+`(vocab_size, n_embd)`, so token id 7 with `n_embd = 128` becomes a
+128-number vector. The output head maps the final vector to `vocab_size`
+logits; softmax turns logits into probabilities, and cross entropy loss is
+`-log p(correct token)` averaged over positions. A batch of 16 sequences of
+512 tokens has shape `(16, 512)` and logits `(16, 512, 50257)`.
 
-**Result:**
+In chapter 04 the vocabulary is 50,257. The embedding table holds
+50,257 x 128 = 6,432,896 parameters; the untied head holds 128 x 50,257 =
+6,432,896 weights plus 50,257 biases, or 6,483,153. The two tables are
+12,916,049 of the 14,564,945 parameters, about 88.7%.
+
+An 8,192 vocabulary gives most of it back: the embedding holds 8,192 x 128 =
+1,048,576 parameters and the head 1,056,768, so the pair is 2,105,344 and the
+whole model is 3,754,240, 3.9x smaller. Cross entropy per token is not
+comparable between tokenizers, because a token is not a fixed amount of text.
+Bits per byte (BPB) divides nats per token by `ln 2` and by the measured bytes
+per token, so it scores text rather than token ids.
+
+## The idea
+
+Keep chapter 04's model code and change only the tokenizer. The Config sets
+`vocab_size = 8192` and `tokenizer_path = "data/tokenizer_8k.json"`. The BPE
+tokenizer is trained on the corpus by `data/prepare_tokenizer.py`, starting
+from 256 raw bytes and merging frequent pairs up to 8,192 entries. This is the
+small-vocabulary lesson of TinyStories-top-10k
+(Eldan and Li, 2023): at tiny scale a vocabulary near 10k can work, and the
+parameter savings are large.
+
+## Step by step
+
+1. Build the tokenizer with `python data/prepare_tokenizer.py --vocab-size
+   8192 --out data/tokenizer_8k.json`.
+2. Tokenize the corpus. `budget_tokens = 20,000,000`, `batch_size = 16` and
+   `context_size = 512` still give 16 x 512 = 8,192 tokens per step and 2,441
+   steps.
+3. Run the same 8-block transformer as chapter 04, now over 8,192 classes.
+4. Score with BPB using 4.113 bytes per token:
+
+```
+loss_per_token = cross_entropy(logits.view(-1, 8192), targets.view(-1))
+bpb            = (loss_per_token / ln 2) / bytes_per_token    # 4.113 here
+```
+
+At step 2,441 the validation loss is 2.46191 nats per token, and
+2.46191 / 0.6931 / 4.113 = 0.8636 BPB.
+
+## What changed in the code
+
+Only `smalllm/chapters/ch13_vocab/model.py`, Config lines 30-32: `vocab_size
+= 8192` and `tokenizer_path = "data/tokenizer_8k.json"`. The model is
+chapter 04's. The training harness tokenizes with the configured tokenizer and
+reads `vocab_size` from the config, so the embedding, head and cross entropy
+all resize together. Parameters drop from 14,564,945 to 3,754,240.
+
+## Result
 
 | Field | Value |
 |---|---|
@@ -33,7 +76,14 @@ tokens represent. That is the small-vocabulary lesson of TinyStories-top-10k
 | Train tokens/s | 55135.9 |
 | Device | Tesla T4 |
 
-**Run it:**
+0.8636 BPB is 0.0029 below the 0.8665 baseline, with 3,754,240 parameters
+against 14,564,945 and 362.7 s against 556.0 s. The gap is larger than the
+0.0008 seed std, but this is one seed against a three-seed mean. Measured
+bytes per token is 4.113 against 4.0701, so the same 20M tokens cover slightly
+more text. What should change the reader's mind: repeated seeds, or a
+comparison at equal bytes seen.
+
+## Run it
 
 ```sh
 colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch13_vocab
@@ -42,6 +92,30 @@ colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapt
 The recorded row is seed 1, from
 `smalllm.core.train --chapter ch13_vocab --seed 1 --device cuda`.
 
-**What to notice:** 0.8636 is a hair below the 0.8665 baseline, with 3754240
-parameters against 14564945 and 362.7 s against 556.0 s. The uniform BPB is
-3.1607, not 3.837, because it is counted per token of this smaller tokenizer.
+## What to notice
+
+The uniform BPB changes from 3.837 to 3.1607 for a reason unrelated to quality.
+A uniform guess over 8,192 tokens costs log2(8,192) = 13 bits per token; over
+50,257 tokens it costs log2(50,257) = 15.62 bits, and the smaller tokenizer's
+tokens average 4.113 bytes against 4.0701. The 8k baseline is
+easier only because its alphabet is smaller.
+
+Parameter count is the real win: 3.9x smaller at almost identical BPB and
+1.5x faster. The 50,257 table dominates only because `n_embd = 128` and
+`n_layer = 8` are small; as width grows, the tables grow linearly while
+attention and MLP costs grow with `n_embd^2`.
+
+## Check yourself
+
+1. Why can't you compare the 0.8636 to 0.8665 using cross entropy per token?
+2. With `vocab_size = 4096`, `n_embd = 128`, and an untied head with bias, how
+   many parameters do the two vocabulary tables hold?
+3. Where do the 2,441 training steps come from?
+
+**Answers.** 1. The tokenizers split text into different units: 4.113 bytes
+per token for the 8k table and 4.0701 for GPT-2, with different uniform
+guesses. BPB converts both losses to bits per byte. 2. The embedding holds
+4,096 x 128 = 524,288 parameters and the head 524,288 + 4,096 = 528,384, for
+1,052,672 total. 3. 20,000,000 tokens divided by 16 x 512 = 8,192 tokens per
+step gives 2,441 steps, matching `budget_tokens // tokens_per_step` in
+`smalllm/core/train.py`.

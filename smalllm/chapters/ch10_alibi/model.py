@@ -59,8 +59,9 @@ class CausalSelfAttention(nn.Module):
         positions = torch.arange(cfg.context_size, dtype=torch.float32)
         distance = positions[:, None] - positions[None, :]
         bias = -slopes[:, None, None] * distance[None, :, :]
-        # Keep only the causal side; masked positions are overwritten with -inf.
-        bias = bias.masked_fill(distance[None, :, :] > 0, 0.0)
+        # Zero only the future side (j > i, distance < 0); the tril mask below
+        # overwrites it with -inf. Causal entries keep the negative penalty.
+        bias = bias.masked_fill(distance[None, :, :] < 0, 0.0)
         self.register_buffer(
             "alibi_bias",
             bias.unsqueeze(0),

@@ -5,20 +5,73 @@
 **Question:** What does a complete small GPT-2 look like, and what does it
 score?
 
-**What changed:** The baseline every later chapter changes, in
-`smalllm/chapters/ch04_transformer/model.py`: `n_embd = 128`, `n_head = 8`,
-`n_layer = 8` (Config, lines 21-28), multi-head causal attention (lines
-31-62), a 4x ReLU MLP (line 64), pre-norm residual blocks (line 78), a final
-LayerNorm, and an untied output head with a bias (line 100). The untied head
-and its bias are exactly what chapter 05 removes.
+## First principles
 
-**Why it works:** Each block adds two sublayers, attention to mix across
-positions and an MLP to transform each position, and residual connections let
-depth train. LayerNorm keeps activations at a usable scale. This is the
-decoder-only transformer from Vaswani et al. (2017) as used by GPT-2 (Radford
-et al. 2019), in miniature.
+The transformer baseline adds what chapter 03 left out: residuals,
+normalization, and a feed-forward block. A token id maps to a 128-number
+embedding plus a position embedding for its place in the 512-token context.
+The sum enters 8 identical blocks. Each block has two sublayers, each reading
+a LayerNorm copy of the stream before a residual add:
 
-**Result:**
+    x = x + attn(ln1(x))
+    x = x + mlp(ln2(x))
+
+Attention splits its 128-wide projections into 8 heads of 16 dimensions
+(`head_dim = 128 // 8`), runs causal scaled dot-product attention in each,
+and concatenates the results. The MLP is 128 -> 512 -> ReLU -> 128. A final
+LayerNorm feeds an output head `(128, 50257)` with a bias. Softmax over the
+50,257 logits gives the next-token distribution.
+
+Residual connections and LayerNorm make deep stacks trainable; pre-LayerNorm
+keeps each sublayer input at a predictable scale. This is the decoder-only
+transformer of Vaswani et al. (2017) as used by GPT-2 (Radford et al. 2019):
+`vocab_size = 50257`, `context_size = 512`, `n_embd = 128`, `n_head = 8`,
+`n_layer = 8`, `dropout = 0.1`. The model has 14,564,945 parameters.
+
+## The idea
+
+Build the full small GPT-2 stack: embeddings, 8 pre-norm residual blocks
+(multi-head causal attention plus a 4x ReLU MLP), a final LayerNorm, and an
+untied output head with a bias. Later chapters change one piece of this file
+and are scored against its 0.8665 BPB; chapter 05 first removes the untied
+head and bias.
+
+## Step by step
+
+Batches are `batch_size = 16` windows of `context_size = 512`: 8,192 tokens
+per step, so 20,000,000 tokens is 2,441 steps.
+
+1. Embed ids `(16, 512)` with `token_embedding` and add `position_embedding`
+   for positions 0 to 511, giving `x` of shape `(16, 512, 128)`.
+2. In each of the 8 blocks, `ln1(x)` feeds attention. q, k, v reshape to
+   `(16, 8, 512, 16)`; scores `(16, 8, 512, 512)` are scaled by
+   `1 / sqrt(16)`, masked with `tril`, softmaxed, and mixed with v. The
+   result reshapes to `(16, 512, 128)`, passes `out_proj`, and is added to
+   `x`.
+3. `ln2(x)` feeds the MLP: 128 -> 512 -> ReLU -> 128, then dropout and a
+   second residual add.
+4. After 8 blocks, `ln_f` normalizes the stream and `lm_head` projects to
+   logits `(16, 512, 50257)`. Cross entropy against shifted targets gives the
+   loss; AdamW updates all parameters.
+
+    x = token_embedding[idx] + position_embedding(arange(T))
+    for block in blocks:                # 8 blocks
+        x = x + attn(ln1(x))            # 8 heads, causal
+        x = x + mlp(ln2(x))             # 128 -> 512 -> 128
+    logits = lm_head(ln_f(x))           # (B, T, 50257)
+
+## What changed in the code
+
+`smalllm/chapters/ch04_transformer/model.py` is the baseline. `Config` (lines
+22-28) sets `vocab_size = 50257`, `context_size = 512`, `n_embd = 128`,
+`n_head = 8`, `n_layer = 8`, `dropout = 0.1`. Multi-head attention is lines
+31-61 (head split 51-53, scores and mask 55-57, output projection 61); the
+MLP is lines 64-75 (4x width, line 68); the pre-norm block is lines 78-89.
+`LanguageModel` (line 92) has embeddings 96-97, blocks 98, final LayerNorm
+99, and `lm_head` with bias 100. Token embedding holds
+6,432,896 parameters; each block 197,888; head 6,483,153.
+
+## Result
 
 | Field | Value |
 |---|---|
@@ -30,7 +83,13 @@ et al. 2019), in miniature.
 | Train tokens/s | 35962.8 |
 | Device | Tesla T4 |
 
-**Run it:**
+0.8665 BPB is the mean over seeds 1, 2, and 3, with std 0.0008. It is 1.2134
+below the chapter 00 unigram floor of 2.0799 and 0.4580 below chapter 01's
+bigram score. Treat later single-seed differences under 0.002 as near this
+noise, and compare only runs with the same split, tokenizer, and budget;
+another corpus or context length defines another baseline.
+
+## Run it
 
 ```sh
 python -m smalllm.core.train --chapter ch04_transformer --seed 1 --device cuda
@@ -39,5 +98,31 @@ python -m smalllm.core.train --chapter ch04_transformer --seed 1 --device cuda
 The row above averages seeds 1, 2 and 3, recorded with
 `python scripts/run_chapters.py --chapters ch04_transformer --seeds 1,2,3`.
 
-**What to notice:** 0.8665 BPB is the reference every later chapter is
-compared against, with a seed noise of +- 0.0008.
+## What to notice
+
+Residual connections and pre-LayerNorm make 8 blocks trainable. Each sublayer
+writes a correction back to the stream, keeping a direct path through the
+stack.
+
+The 8 heads share one 128-wide q, k, v projection. The reshape
+`(B, T, 8, 16)` adds no parameters; each head scores on its own 16-dimensional
+subspace, scaled by `1 / sqrt(16)`, not `1 / sqrt(128)`.
+
+Token embedding plus output head is 6,432,896 + 6,483,153 = 12,916,049 of
+14,564,945; the 8 blocks hold 1,583,104. This imbalance is why chapter 05's
+weight tying moves the count so far.
+
+## Check yourself
+
+1. Why does the block add `attn(ln1(x))` to `x` instead of replacing `x`?
+2. For `B = 16`, `T = 512`, `n_head = 8`, what are the q and score shapes,
+   and what scale is applied?
+3. How many parameters are in token embedding plus output head, and what
+   does chapter 05 change?
+
+**Answers.** The residual add keeps a direct path through the stack and lets
+each sublayer learn a correction; `ln1` normalizes only its input, so depth
+is trainable. q has shape `(16, 8, 512, 16)`, scores `(16, 8, 512, 512)`, and
+scores are scaled by `1 / sqrt(16)`. Token embedding plus head is 6,432,896 +
+6,483,153 = 12,916,049; chapter 05 drops the head bias and ties head weight
+to embedding, removing 6,483,153.

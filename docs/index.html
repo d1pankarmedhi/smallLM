@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>smallLM 101 - Build a language model from first principles</title>
+  <meta name="description" content="A hands-on textbook: build a small language model from a counting table to a transformer, one measured change per chapter, with diagrams and reproducible results.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="index-layout">
+  <main id="main" tabindex="-1">
+    <section class="cover">
+      <h1>smallLM 101</h1>
+      <p class="lede">A hands-on textbook for building a small language model from first principles.
+      Start from a counting table, end with a transformer that writes TinyStories, and measure every
+      change along the way: one idea per chapter, same data, same harness, same bits-per-byte metric.</p>
+      <div class="cover-actions">
+        <a class="btn" href="book/ch00_metric.html">Begin with Chapter 00</a>
+        <a class="alt-link" href="#ladder">See the measured ladder</a>
+      </div>
+      <p class="meta-line">31 chapters in 4 parts. 18 measured bits-per-byte rows so far.</p>
+    </section>
+
+    <section class="book-section" id="ladder">
+      <h2>The measured ladder</h2>
+      <p class="section-intro">Each chapter changes one thing against the chapter 04 transformer baseline
+      (0.8665 bits per byte over three seeds, noise about 0.002). Every training row uses the same
+      20M-token TinyStories budget on a T4. Rows marked not measured yet have code but no valid GPU run yet;
+      rows marked no BPB row change generation, not training. Values come from the measured
+      <code>results/</code> files at build time.</p>
+      <div class="ladder-scroll" role="region" aria-label="Measured results table, scroll horizontally if needed" tabindex="0">
+        <table class="ladder">
+          <thead>
+            <tr>
+              <th scope="col">Ch</th>
+              <th scope="col">What changes</th>
+              <th scope="col">Params</th>
+              <th scope="col">Val BPB</th>
+              <th scope="col">Seeds</th>
+              <th scope="col">Train tok/s</th>
+              <th scope="col">Wall</th>
+              <th scope="col">Device</th>
+            </tr>
+          </thead>
+          <tbody>
+<tr><td class="col-num"><a href="book/ch00_metric.html">00</a></td><td>The instrument: tokenizer, split, bits per byte, uniform and unigram baselines</td><td class="num">-</td><td class="num">2.0799</td><td class="num">1</td><td class="num">-</td><td class="num">-</td><td>cpu</td></tr>
+<tr><td class="col-num"><a href="book/ch01_bigram.html">01</a></td><td>Counting bigram table with backoff, no gradients</td><td class="num">268,268</td><td class="num">1.3245</td><td class="num">1</td><td class="num">-</td><td class="num">7s</td><td>cpu</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch02_mlp.html">02</a></td><td>Fixed-window MLP language model (Bengio 2003)</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch03_attention.html">03</a></td><td>Single-head causal attention</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr><td class="col-num"><a href="book/ch04_transformer.html">04</a></td><td>Transformer baseline: multi-head, residual, LayerNorm, 8 blocks</td><td class="num">14,564,945</td><td class="num">0.8665 +- 0.0008</td><td class="num">3</td><td class="num">35,963</td><td class="num">556s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch05_tying.html">05</a></td><td>Weight tying between embedding and output head</td><td class="num">8,081,792</td><td class="num">0.8571</td><td class="num">1</td><td class="num">37,460</td><td class="num">534s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch06_norm.html">06</a></td><td>RMSNorm instead of LayerNorm</td><td class="num">14,562,769</td><td class="num">0.8681</td><td class="num">1</td><td class="num">35,022</td><td class="num">571s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch07_sdpa.html">07</a></td><td>Fused scaled dot-product attention</td><td class="num">14,564,945</td><td class="num">0.8652</td><td class="num">1</td><td class="num">63,325</td><td class="num">316s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch08_swiglu.html">08</a></td><td>SwiGLU gated MLP, parameter matched</td><td class="num">14,568,017</td><td class="num">0.8379</td><td class="num">1</td><td class="num">35,567</td><td class="num">562s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch09_rope.html">09</a></td><td>Rotary position embeddings (RoPE)</td><td class="num">14,499,409</td><td class="num">0.7999</td><td class="num">1</td><td class="num">35,285</td><td class="num">567s</td><td>Tesla T4</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch10_alibi.html">10</a></td><td>ALiBi: distance penalty instead of position embeddings</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr><td class="col-num"><a href="book/ch11_gqa.html">11</a></td><td>Grouped-query attention: 2 KV heads for 8 query heads</td><td class="num">14,368,337</td><td class="num">0.8826</td><td class="num">1</td><td class="num">36,106</td><td class="num">554s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch12_shape.html">12</a></td><td>Deep and thin at the same parameter count (43 layers, width 96)</td><td class="num">14,545,681</td><td class="num">0.8112</td><td class="num">1</td><td class="num">9,822</td><td class="num">2036s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch13_vocab.html">13</a></td><td>8k BPE vocabulary trained on the corpus</td><td class="num">3,754,240</td><td class="num">0.8636</td><td class="num">1</td><td class="num">55,136</td><td class="num">363s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch14_mla.html">14</a></td><td>Latent KV cache, 4x smaller per-token cache (MLA)</td><td class="num">14,499,409</td><td class="num">0.9136</td><td class="num">1</td><td class="num">35,904</td><td class="num">557s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch15_modern.html">15</a></td><td>Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA</td><td class="num">7,820,544</td><td class="num">0.7926</td><td class="num">1</td><td class="num">60,997</td><td class="num">328s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch16_schedule.html">16</a></td><td>Scaled residual init, shorter warmup, cosine vs WSD</td><td class="num">14,564,945</td><td class="num">0.8465</td><td class="num">1</td><td class="num">35,822</td><td class="num">558s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch17_optimizer.html">17</a></td><td>Weight decay groups: no decay on 1D params</td><td class="num">14,564,945</td><td class="num">0.8621</td><td class="num">1</td><td class="num">35,807</td><td class="num">558s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch17_muon.html">17b</a></td><td>Muon optimizer for hidden matrices (AdamW for embedding/head)</td><td class="num">14,564,945</td><td class="num">0.7679</td><td class="num">1</td><td class="num">30,618</td><td class="num">653s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch18_precision.html">18</a></td><td>Fused qkv, fused AdamW, activation checkpointing, opt-in compile</td><td class="num">14,564,945</td><td class="num">0.8659</td><td class="num">1</td><td class="num">36,726</td><td class="num">544s</td><td>Tesla T4</td></tr>
+<tr><td class="col-num"><a href="book/ch19_batch.html">19</a></td><td>Gradient accumulation: effective batch 64 on the same token budget</td><td class="num">14,564,945</td><td class="num">1.0596</td><td class="num">1</td><td class="num">36,737</td><td class="num">544s</td><td>Tesla T4</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch20_pipeline.html">20</a></td><td>Input pipeline: materialized windows vs on-the-fly Batcher, DataLoader workers</td><td class="num">-</td><td class="num">no BPB row (see chapter)</td><td class="num">1</td><td class="num">-</td><td class="num">-</td><td>cpu</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch21_data.html">21</a></td><td>Data size and duplication: 10/25/50/100% and 2x/4x copies with counting models</td><td class="num">-</td><td class="num">no BPB row (see chapter)</td><td class="num">1</td><td class="num">-</td><td class="num">-</td><td>cpu</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch22_regularization.html">22</a></td><td>Dropout and weight decay sweep via config overrides</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch23_kv_cache.html">23</a></td><td>KV cache: prefill once, decode one token at a time</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch24_static_cache.html">24</a></td><td>Static preallocated cache, no per-step torch.cat</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch25_last_logits.html">25</a></td><td>Output head on the last position only</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch26_sampling.html">26</a></td><td>Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch27_speculative.html">27</a></td><td>Prompt-lookup speculative decoding, lossless under greedy</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch28_quantization.html">28</a></td><td>Weight-only int8 and int4 quantization, measured on BPB</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+<tr class="unmeasured"><td class="col-num"><a href="book/ch29_batching.html">29</a></td><td>Batched generation with per-row EOS stopping</td><td class="num">-</td><td class="num">not measured yet</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="book-section" id="contents">
+      <h2>Contents</h2>
+      <p class="section-intro">Read in order: the parts build on each other. Each chapter page carries its
+      diagram, a first-principles explanation, the steps, the change in code, the measured result,
+      and a few questions to check yourself.</p>
+<h3 class="part-heading">Part 0: Earn the transformer</h3>
+<ul class="toc-list">
+<li><a href="book/ch00_metric.html"><span class="toc-num">00</span><span><span class="toc-title">The instrument</span><span class="toc-change">The instrument: tokenizer, split, bits per byte, uniform and unigram baselines</span></span><span class="toc-bpb">2.0799 BPB</span></a></li>
+<li><a href="book/ch01_bigram.html"><span class="toc-num">01</span><span><span class="toc-title">Counting bigrams</span><span class="toc-change">Counting bigram table with backoff, no gradients</span></span><span class="toc-bpb">1.3245 BPB</span></a></li>
+<li><a href="book/ch02_mlp.html"><span class="toc-num">02</span><span><span class="toc-title">The fixed-window MLP</span><span class="toc-change">Fixed-window MLP language model (Bengio 2003)</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch03_attention.html"><span class="toc-num">03</span><span><span class="toc-title">Single-head causal attention</span><span class="toc-change">Single-head causal attention</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch04_transformer.html"><span class="toc-num">04</span><span><span class="toc-title">The transformer baseline</span><span class="toc-change">Transformer baseline: multi-head, residual, LayerNorm, 8 blocks</span></span><span class="toc-bpb">0.8665 +- 0.0008 BPB</span></a></li>
+</ul>
+<h3 class="part-heading">Part 1: Architecture, one change at a time</h3>
+<ul class="toc-list">
+<li><a href="book/ch05_tying.html"><span class="toc-num">05</span><span><span class="toc-title">Weight tying</span><span class="toc-change">Weight tying between embedding and output head</span></span><span class="toc-bpb">0.8571 BPB</span></a></li>
+<li><a href="book/ch06_norm.html"><span class="toc-num">06</span><span><span class="toc-title">RMSNorm</span><span class="toc-change">RMSNorm instead of LayerNorm</span></span><span class="toc-bpb">0.8681 BPB</span></a></li>
+<li><a href="book/ch07_sdpa.html"><span class="toc-num">07</span><span><span class="toc-title">Fused scaled dot-product attention</span><span class="toc-change">Fused scaled dot-product attention</span></span><span class="toc-bpb">0.8652 BPB</span></a></li>
+<li><a href="book/ch08_swiglu.html"><span class="toc-num">08</span><span><span class="toc-title">SwiGLU</span><span class="toc-change">SwiGLU gated MLP, parameter matched</span></span><span class="toc-bpb">0.8379 BPB</span></a></li>
+<li><a href="book/ch09_rope.html"><span class="toc-num">09</span><span><span class="toc-title">Rotary position embeddings (RoPE)</span><span class="toc-change">Rotary position embeddings (RoPE)</span></span><span class="toc-bpb">0.7999 BPB</span></a></li>
+<li><a href="book/ch10_alibi.html"><span class="toc-num">10</span><span><span class="toc-title">ALiBi</span><span class="toc-change">ALiBi: distance penalty instead of position embeddings</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch11_gqa.html"><span class="toc-num">11</span><span><span class="toc-title">Grouped-query attention (GQA)</span><span class="toc-change">Grouped-query attention: 2 KV heads for 8 query heads</span></span><span class="toc-bpb">0.8826 BPB</span></a></li>
+<li><a href="book/ch12_shape.html"><span class="toc-num">12</span><span><span class="toc-title">Width versus depth</span><span class="toc-change">Deep and thin at the same parameter count (43 layers, width 96)</span></span><span class="toc-bpb">0.8112 BPB</span></a></li>
+<li><a href="book/ch13_vocab.html"><span class="toc-num">13</span><span><span class="toc-title">A smaller vocabulary</span><span class="toc-change">8k BPE vocabulary trained on the corpus</span></span><span class="toc-bpb">0.8636 BPB</span></a></li>
+<li><a href="book/ch14_mla.html"><span class="toc-num">14</span><span><span class="toc-title">Latent KV cache (MLA)</span><span class="toc-change">Latent KV cache, 4x smaller per-token cache (MLA)</span></span><span class="toc-bpb">0.9136 BPB</span></a></li>
+<li><a href="book/ch15_modern.html"><span class="toc-num">15</span><span><span class="toc-title">The modern tiny stack</span><span class="toc-change">Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA</span></span><span class="toc-bpb">0.7926 BPB</span></a></li>
+</ul>
+<h3 class="part-heading">Part 2: Training and data</h3>
+<ul class="toc-list">
+<li><a href="book/ch16_schedule.html"><span class="toc-num">16</span><span><span class="toc-title">Initialization and learning-rate schedule</span><span class="toc-change">Scaled residual init, shorter warmup, cosine vs WSD</span></span><span class="toc-bpb">0.8465 BPB</span></a></li>
+<li><a href="book/ch17_optimizer.html"><span class="toc-num">17</span><span><span class="toc-title">The optimizer</span><span class="toc-change">Weight decay groups: no decay on 1D params</span></span><span class="toc-bpb">0.8621 BPB</span></a></li>
+<li><a href="book/ch17_muon.html"><span class="toc-num">17b</span><span><span class="toc-title">Muon optimizer</span><span class="toc-change">Muon optimizer for hidden matrices (AdamW for embedding/head)</span></span><span class="toc-bpb">0.7679 BPB</span></a></li>
+<li><a href="book/ch18_precision.html"><span class="toc-num">18</span><span><span class="toc-title">Precision and speed under the hood</span><span class="toc-change">Fused qkv, fused AdamW, activation checkpointing, opt-in compile</span></span><span class="toc-bpb">0.8659 BPB</span></a></li>
+<li><a href="book/ch19_batch.html"><span class="toc-num">19</span><span><span class="toc-title">Batch size and gradient accumulation</span><span class="toc-change">Gradient accumulation: effective batch 64 on the same token budget</span></span><span class="toc-bpb">1.0596 BPB</span></a></li>
+<li><a href="book/ch20_pipeline.html"><span class="toc-num">20</span><span><span class="toc-title">The input pipeline</span><span class="toc-change">Input pipeline: materialized windows vs on-the-fly Batcher, DataLoader workers</span></span><span class="toc-bpb pending">measured, no BPB row</span></a></li>
+<li><a href="book/ch21_data.html"><span class="toc-num">21</span><span><span class="toc-title">Data size and duplication</span><span class="toc-change">Data size and duplication: 10/25/50/100% and 2x/4x copies with counting models</span></span><span class="toc-bpb pending">measured, no BPB row</span></a></li>
+<li><a href="book/ch22_regularization.html"><span class="toc-num">22</span><span><span class="toc-title">Dropout and weight decay</span><span class="toc-change">Dropout and weight decay sweep via config overrides</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+</ul>
+<h3 class="part-heading">Part 3: Inference</h3>
+<ul class="toc-list">
+<li><a href="book/ch23_kv_cache.html"><span class="toc-num">23</span><span><span class="toc-title">The KV cache</span><span class="toc-change">KV cache: prefill once, decode one token at a time</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch24_static_cache.html"><span class="toc-num">24</span><span><span class="toc-title">A static preallocated cache</span><span class="toc-change">Static preallocated cache, no per-step torch.cat</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch25_last_logits.html"><span class="toc-num">25</span><span><span class="toc-title">The output head on the last position only</span><span class="toc-change">Output head on the last position only</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch26_sampling.html"><span class="toc-num">26</span><span><span class="toc-title">Decoding strategies</span><span class="toc-change">Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch27_speculative.html"><span class="toc-num">27</span><span><span class="toc-title">Prompt-lookup speculative decoding</span><span class="toc-change">Prompt-lookup speculative decoding, lossless under greedy</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch28_quantization.html"><span class="toc-num">28</span><span><span class="toc-title">Weight-only quantization</span><span class="toc-change">Weight-only int8 and int4 quantization, measured on BPB</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+<li><a href="book/ch29_batching.html"><span class="toc-num">29</span><span><span class="toc-title">Batched generation</span><span class="toc-change">Batched generation with per-row EOS stopping</span></span><span class="toc-bpb pending">not measured yet</span></a></li>
+</ul>
+    </section>
+
+    <section class="book-section" id="how-to-read">
+      <h2>How to read a chapter</h2>
+      <div class="reading-grid">
+        <div>
+          <h3>The question</h3>
+          <p>Every chapter opens with one problem, stated before any jargon. Your job is to know what
+          question the chapter is answering before reading the answer.</p>
+        </div>
+        <div>
+          <h3>First principles</h3>
+          <p>The simplest version of the idea, with real sizes and shapes from this model. If a term
+          is new (token, logit, softmax, gradient), it is defined there.</p>
+        </div>
+        <div>
+          <h3>Step by step</h3>
+          <p>A numbered walkthrough of the algorithm or experiment, small enough to run in your head.
+          This is where the strategy is spelled out rather than named.</p>
+        </div>
+        <div>
+          <h3>Result and check yourself</h3>
+          <p>The measured table, the command that produced it, what to notice, and short exercises
+          with answers. A row with no measurement says so instead of guessing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="book-section" id="measurement">
+      <h2>How the numbers are made</h2>
+      <div class="reading-grid">
+        <div>
+          <h3>Bits per byte</h3>
+          <p><code>BPB = (cross entropy in nats / ln 2) / bytes per token</code>. Bits per byte is
+          tokenizer-independent, so a 50,257-token vocabulary and an 8,192-token vocabulary can be
+          compared. Uniform guessing scores 3.837; the unigram baseline scores 2.0799.</p>
+        </div>
+        <div>
+          <h3>Split and evaluation</h3>
+          <p>The last 5% of the token stream is held out and never trained on. Evaluation averages
+          cross entropy over non-overlapping <code>context_size</code> chunks spread across that
+          slice, then converts to bits per byte.</p>
+        </div>
+        <div>
+          <h3>Budget and seeds</h3>
+          <p>Each training run sees 20 million tokens in batches of 16 (batch 32 runs out of memory on
+          a free T4). Most rows are one seed; the chapter 04 baseline was run over three seeds, which
+          put the single-seed noise band at about 0.002 BPB.</p>
+        </div>
+        <div>
+          <h3>What a chapter is</h3>
+          <p>Chapters 05 to 15 each differ from chapter 04 by exactly one change. Part 2 changes
+          training, Part 3 changes how the trained model generates. The harness that runs and scores
+          every row lives in <code>smalllm/core/</code>; a chapter supplies only its model.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 26: Decoding strategies - smallLM 101</title>
+  <meta name="description" content="The model&#x27;s logits are fixed, but the text you get out of them depends on how you turn logits into tokens. Which knobs exist, and what does each one do?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html" aria-current="page"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html" aria-current="page"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 3: Inference</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">26</span>
+            <h1>Decoding strategies</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch26-sampling-title ch26-sampling-desc">
+        <title id="ch26-sampling-title">Decoding strategies</title>
+        <desc id="ch26-sampling-desc">Model logits pass through repetition penalty, temperature, and top-k or top-p truncation before multinomial sampling, with temperature 0 meaning greedy argmax and generation stopping at EOS.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="24" y="196" width="912" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="32" y="200" width="188" height="12" rx="2" fill="#f5f5f5"/><text x="126" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DECODING: KNOBS ON FIXED LOGITS</text>
+<path d="M 160,288 L 192,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 312,288 L 344,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 464,288 L 496,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 616,288 L 648,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 768,288 L 800,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="40" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="252" width="120" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="258" width="40" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="68" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LOGITS</text>
+<text x="100" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Logits</text>
+<text x="100" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">(B, V)</text>
+<rect x="192" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="192" y="252" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="200" y="258" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="220" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REPEAT</text>
+<text x="252" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Rep. penalty</text>
+<text x="252" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">push down used</text>
+<rect x="344" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="344" y="252" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="352" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="368" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TEMP</text>
+<text x="404" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Temperature</text>
+<text x="404" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0 = greedy argmax</text>
+<rect x="496" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="496" y="252" width="120" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="504" y="258" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="524" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILTER</text>
+<text x="556" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Top-k / top-p</text>
+<text x="556" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">truncate the tail</text>
+<rect x="648" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="648" y="252" width="120" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="656" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="672" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DRAW</text>
+<text x="708" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample</text>
+<text x="708" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">multinomial draw</text>
+<rect x="800" y="252" width="120" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="800" y="252" width="120" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="808" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="822" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EOS</text>
+<text x="860" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Stop at EOS</text>
+<text x="860" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">all rows ended</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Pipeline step</text>
+<rect x="361" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="399" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal step</text>
+<rect x="489" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="527" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch26_sampling.html">Open Figure 26 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> The model's logits are fixed, but the text you get out of them
+depends on how you turn logits into tokens. Which knobs exist, and what does
+each one do?</p>
+<h2>First principles</h2>
+<p>After a forward pass the model gives one logit vector per row, of shape
+<code>(B, 50257)</code>. A logit is a raw score; softmax turns a row into probabilities
+by exponentiating each score and dividing by the sum. The model has 14,564,945
+parameters and predicts one token at a time from a window of up to 512 tokens.</p>
+<p>Turning probabilities into a token is a separate choice. Greedy decoding
+always takes the top score: deterministic, but prone to repetition. Sampling
+from all 50257 entries can pick from the long tail. Temperature divides logits before softmax: for <code>[2.0, 1.0, 0.0]</code> the
+probabilities go from <code>[0.6652, 0.2447, 0.0900]</code> at 1.0 to
+<code>[0.8668, 0.1173, 0.0159]</code> at 0.5 and <code>[0.5065, 0.3072, 0.1863]</code> at 2.0.
+Top-k keeps only the k highest scores. Top-p, or nucleus sampling, keeps the
+smallest set whose cumulative probability reaches p. A repetition penalty
+pushes down ids already in the row, and an end id stops the loop. This is the
+truncation recipe described with nucleus sampling by Holtzman et al. (2020).</p>
+<h2>The idea</h2>
+<p>The transformer stays chapter 04's. The model owns <code>generate</code>, so the decoding
+loop and its knobs live in the chapter, not the harness. Each step runs
+the full window, takes the last logits, optionally applies the repetition
+penalty, then either takes an argmax or samples through <code>filter_logits</code> from
+<code>smalllm.core.sampling</code>. No weight changes.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Run the window through the model and take <code>logits[:, -1, :]</code>, shape
+   <code>(B, 50257)</code>.</li>
+<li>If <code>repetition_penalty != 1.0</code>, for the unique ids in each row divide
+   positive logits and multiply negative logits by the penalty; 1.0 disables
+   it.</li>
+<li>If <code>temperature == 0.0</code>, take <code>argmax</code>; top-k and top-p are skipped.</li>
+<li>Otherwise <code>filter_logits</code> divides by <code>max(temperature, 1e-6)</code>, masks
+   everything below the k-th largest when top-k is set, drops tokens whose
+   preceding cumulative probability exceeds top-p, and returns a softmax.</li>
+<li><code>torch.multinomial</code> draws one token per row, which is appended. Stop if
+   <code>eos_id</code> is set and every row sampled that id in this step.</li>
+</ol>
+<pre tabindex="0"><code>logits = model(window)[:, -1, :]        # (B, 50257)
+apply repetition penalty to ids seen in each row
+if temperature == 0.0:
+    next = argmax(logits)
+else:
+    probs = filter_logits(logits, temperature, top_k, top_p)
+    next = torch.multinomial(probs, 1)
+append next; stop if all rows sampled eos_id
+</code></pre>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/chapters/ch26_sampling/model.py</code>, <code>generate</code> (lines 145-179) is
+new; the transformer classes and <code>forward</code> are unchanged. The repetition
+penalty is inline at lines 162-168, the greedy branch at lines 170-171, and
+temperature, top-k and top-p filtering is delegated to <code>filter_logits</code> in
+<code>smalllm/core/sampling.py</code>. Defaults: temperature 1.0, no top-k, no top-p, no
+end id, penalty 1.0. The config (lines 40-46) is chapter 04's:
+vocab_size 50257, context_size 512, n_embd 128, n_head 8, n_layer 8.</p>
+<h2>Result</h2>
+<p>Identical to chapter 04 by design (same model, different generation path), so
+there is no chapter JSON: this row is not measured yet. Decoding behaviour per
+setting is read off the fixed-seed samples, not off BPB. The chapter 04 row,
+from <code>results/ch04_transformer.json</code>:</p>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB (3 seeds)</td>
+<td>0.8665 +- 0.0008</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>556.0</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>This chapter has no training row of its own; the weights and loss are chapter
+04's. BPB comes from full logits before any decoding policy runs, so it cannot
+change. <code>results/inference_bench.json</code> has no row here either; read the
+fixed-seed samples.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch26_sampling
+</code></pre>
+<h2>What to notice</h2>
+<p>Temperature is applied first, then top-k, then top-p, then softmax. Low
+temperature sharpens the distribution so the nucleus is small; high
+temperature flattens it so the same p keeps more tokens.</p>
+<p>At temperature 0.0 <code>generate</code> returns <code>argmax</code> directly, so top-k and top-p
+have no effect there. The repetition penalty runs before that branch, so it
+does change greedy output. For negative logits, multiplying by a penalty above
+1 makes a seen token less likely; dividing would move it toward zero.</p>
+<p>The end check asks whether every row sampled <code>eos_id</code> in the same step. For a
+single row that is ordinary stopping; for a batch it does not track rows
+finished earlier, which chapter 29 adds. The loop re-runs the full window
+every step, without a KV cache.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>What is the difference between a logit and a probability, and which step
+   converts one to the other?</li>
+<li>Before temperature, the top two logits are 2.0 and 1.0. Roughly how do
+   their probabilities change when temperature goes from 1.0 to 0.5?</li>
+<li>Is top-p applied before or after top-k, and what happens to top-p when
+   temperature is 0.0?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> A logit is an unnormalized score; softmax exponentiates each and
+divides by the sum. For <code>[2.0, 1.0, 0.0]</code>, the top two probabilities
+go from 0.6652 and 0.2447 at temperature 1.0 to 0.8668 and 0.1173 at 0.5, so
+the gap widens. Top-p is applied after top-k and after temperature scaling;
+at temperature 0.0 <code>generate</code> takes argmax and skips <code>filter_logits</code>, so top-p
+is ignored.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch25_last_logits.html"><span class="dir">Previous</span><span class="ttl">Chapter 25: The output head on the last position only</span></a>
+<a class="pager-link next" href="ch27_speculative.html"><span class="dir">Next</span><span class="ttl">Chapter 27: Prompt-lookup speculative decoding</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

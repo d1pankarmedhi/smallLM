@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 17b: Muon optimizer - smallLM 101</title>
+  <meta name="description" content="AdamW updates each weight independently. Can a different update rule train the same chapter 17 model better at the same token budget?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html" aria-current="page"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html" aria-current="page"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">17b</span>
+            <h1>Muon optimizer</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch17-muon-title ch17-muon-desc">
+        <title id="ch17-muon-title">The Muon update path</title>
+        <desc id="ch17-muon-desc">Five-step Muon update: a 2-D hidden-matrix gradient is smoothed into a momentum buffer, orthogonalized with five Newton-Schulz steps, and applied at learning rate 0.02 while AdamW keeps the embedding, output head, and 1-D parameters, reaching the best single-change val BPB of 0.7679.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="188" height="12" rx="2" fill="#f5f5f5"/><text x="130" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">MUON ON THE 2-D HIDDEN MATRICES</text>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="68" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GRAD</text>
+<text x="118" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Gradient G</text>
+<text x="118" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2D hidden matrix</text>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="232" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="246" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MOM</text>
+<text x="298" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Momentum buffer</text>
+<text x="298" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">smoothed gradient</text>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="412" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="426" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">NS5</text>
+<text x="478" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Newton-Schulz</text>
+<text x="478" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x5, orthogonalize</text>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="258" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="612" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UPDATE</text>
+<text x="658" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Orthogonal update</text>
+<text x="658" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">flat spectrum</text>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="772" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="788" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+<text x="838" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Muon step</text>
+<text x="838" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">lr 0.02</text>
+<text x="480" y="404" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">AdamW keeps the embedding, output head, and 1-D parameters.</text>
+<text x="480" y="428" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Val BPB 0.7679: the best single change measured.</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Gradient input</text>
+<rect x="265" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="303" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Momentum state</text>
+<rect x="414" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="452" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Newton-Schulz x5</text>
+<rect x="574" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="612" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Muon update</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch17_muon.html">Open Figure 17b on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> AdamW updates each weight independently. Can a different update
+rule train the same chapter 17 model better at the same token budget?</p>
+<h2>First principles</h2>
+<p>A 2-D weight matrix <code>W</code> of shape <code>(d_out, d_in)</code> acts as a linear map: it takes
+an input vector <code>x</code> of length <code>d_in</code> and produces <code>W x</code> of length <code>d_out</code>; its
+gradient <code>G</code> has the same shape. AdamW treats each entry as an independent
+scalar with its own running mean and variance, ignoring matrix structure.</p>
+<p>The matrix view is the singular value decomposition <code>G = U S V^T</code>; its
+singular values say how strongly the gradient stretches each direction. Muon
+replaces <code>G</code> with the nearest orthogonal matrix <code>U V^T</code>, so every singular
+value is 1: an equal-size step in every direction. An SVD every step is
+expensive, so the code runs 5 Newton-Schulz iterations. Muon is from Jordan
+et al. (2024).</p>
+<p>The embedding <code>(50257, 128)</code> is a lookup table and the head maps to 50,257
+logits; both stay on AdamW with every 1-D parameter.</p>
+<h2>The idea</h2>
+<p>One flag, <code>--set optimizer=muon</code>, on the unchanged chapter 17 model. For the
+2-D hidden matrices, track a momentum buffer, form the Nesterov update,
+orthogonalize with Newton-Schulz, scale for rectangular shapes, and step with
+<code>muon_lr = 0.02</code>. The embedding, output head, position embedding and 1-D
+parameters stay on AdamW.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Group parameters: Muon gets 48 hidden 2-D matrices (1,572,864 params);
+   AdamW decay gets embeddings and head (12,931,328 params); no-decay gets 59
+   1-D tensors (60,753 params).</li>
+<li>For each Muon matrix, <code>buf = 0.95 * buf + G</code>; the Nesterov update is
+   <code>G + 0.95 * buf</code>.</li>
+<li><code>newton_schulz</code>: transpose if rows &gt; cols, divide by the Frobenius norm plus
+   1e-7, run 5 iterations, transpose back.</li>
+<li>Scale by <code>sqrt(max(1, rows / cols))</code>: 1 for 128 x 128 and 128 x 512, 2 for
+   512 x 128. Step: <code>W -= 0.02 * scale * update</code>.</li>
+<li>Decay in <code>MuonAdamW.step</code>: <code>W *= 1 - lr * wd</code> with the group lr, so hidden
+   matrices decay by 0.998 per step and AdamW weights by 0.9999.</li>
+<li>AdamW handles the rest; budget stays 20M tokens, 2,441 steps.</li>
+</ol>
+<pre tabindex="0"><code>buf    = 0.95 * buf + G
+update = G + 0.95 * buf                 # Nesterov momentum
+x      = update / (||update|| + 1e-7)   # transpose if rows &gt; cols
+for _ in range(5):
+    A = x @ x.T
+    x = 3.4445 * x + (-4.775 * A + 2.0315 * A @ A) @ x
+x      = x.T if transposed else x       # transpose back
+W     -= 0.02 * sqrt(max(1, rows / cols)) * x
+</code></pre>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/core/optim.py</code>: <code>newton_schulz</code> lines 8-22, <code>MuonAdamW.step</code> lines
+54-93 for momentum, orthogonalization, rectangular scale and decay, and
+<code>build_optimizer</code> lines 100-118 for the three groups. <code>muon_lr = 0.02</code> is at
+<code>smalllm/chapters/ch17_optimizer/model.py</code> line 53. Model code and parameter
+count are unchanged.</p>
+<h2>Result</h2>
+<p>From <code>results/ch17_muon.json</code> (seed 1):</p>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.7679</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>653.1</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>30617.5</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.7679 is the lowest measured row so far: 0.0986 below the 0.8665 baseline,
+0.0942 below the chapter 17 decay-only row, and 0.0247 below the 0.7926 modern
+stack, at 14,564,945 parameters. The gap exceeds the 0.0008 seed std, though
+this is one seed. It costs time: 653.1 s against 556.0 s and
+30,617.5 tokens/s against 35,962.8, because 5 Newton-Schulz iterations run on
+48 matrices every step. What should change the reader's mind: repeated seeds,
+or a matched wall-clock run where AdamW gets the extra 97.1 s. The Muon row
+also changes effective decay on hidden matrices (step 5), so it is not a pure
+update swap.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch17_optimizer --set optimizer=muon
+</code></pre>
+<p>The recorded row is seed 1, from
+<code>smalllm.core.train --chapter ch17_optimizer --seed 1 --device cuda --set optimizer=muon</code>.</p>
+<h2>What to notice</h2>
+<p>Muon applies only to dense linear maps, 1,572,864 parameters here (48
+tensors). The embedding, position embedding, head (12,931,328 params)
+and all 1-D parameters stay on AdamW; <code>build_optimizer</code> enforces this with the
+<code>_is_embedding_or_head</code> name check and <code>p.ndim &gt;= 2</code>.</p>
+<p>The decay caveat is easy to miss: <code>MuonAdamW.step</code> applies <code>p.mul_(1 - lr *
+wd)</code> with the group lr, so hidden matrices decay by 0.998 per step at lr 0.02
+and wd 0.1, AdamW groups by 0.9999 at lr 0.001. The 0.7679 mixes the
+orthogonalized update with stronger decay.</p>
+<p>The cost is compute, not memory: peak memory is 6,982.3 MB against 6,987.6 MB.
+<code>muon_lr = 0.02</code> is 20x the AdamW lr because orthogonalizing removes gradient
+magnitude. Muon and the modern stack have no combined row.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why does Muon not update the embedding table or a LayerNorm gain?</li>
+<li>For MLP weights <code>(512, 128)</code> and <code>(128, 512)</code>, what scale factor does Muon
+   use?</li>
+<li>Muon takes 653.1 s against 556.0 s at the same parameters and tokens. Why?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> 1. A 1-D gain has no singular values, and an embedding table is a
+sparse lookup rather than a dense activation map, so both stay on AdamW. 2. For <code>(512, 128)</code>, <code>rows / cols = 4</code>, so
+<code>sqrt(max(1, 4)) = 2</code>; for <code>(128, 512)</code>, <code>rows / cols = 0.25</code>, so
+<code>sqrt(max(1, 0.25)) = 1</code>. 3. The parameter count is the same; the extra time is
+the 5 Newton-Schulz iterations on 48 hidden matrices each step.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch17_optimizer.html"><span class="dir">Previous</span><span class="ttl">Chapter 17: The optimizer</span></a>
+<a class="pager-link next" href="ch18_precision.html"><span class="dir">Next</span><span class="ttl">Chapter 18: Precision and speed under the hood</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

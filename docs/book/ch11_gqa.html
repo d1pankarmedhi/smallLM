@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 11: Grouped-query attention (GQA) - smallLM 101</title>
+  <meta name="description" content="Does every query head need its own key and value head?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html" aria-current="page"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html" aria-current="page"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 1: Architecture, one change at a time</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">11</span>
+            <h1>Grouped-query attention (GQA)</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch11-gqa-title ch11-gqa-desc">
+        <title id="ch11-gqa-title">GQA: fewer key and value heads</title>
+        <desc id="ch11-gqa-desc">Eight query heads are split into two groups of four that share two key and value heads, the tensors are repeated for the matrix product, and attention runs over them with a four times smaller KV cache.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="140" height="12" rx="2" fill="#f5f5f5"/><text x="106" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">GROUPED-QUERY ATTENTION</text>
+<path d="M 168,288 L 228,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 356,288 L 416,288" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 544,288 L 604,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 792,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="180" y="268" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="198" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GROUP</text>
+<rect x="368" y="268" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="386" y="277" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHARE</text>
+<rect x="552" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="574" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REPEAT</text>
+<rect x="740" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="762" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ATTEND</text>
+<rect x="40" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="252" width="128" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="60" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">Q</text>
+<text x="104" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">8 Q heads</text>
+<text x="104" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">n_head = 8</text>
+<rect x="228" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="228" y="252" width="128" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="236" y="258" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="254" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GROUP</text>
+<text x="292" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2 groups</text>
+<text x="292" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4 Q heads each</text>
+<rect x="416" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="416" y="252" width="128" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="424" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="438" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GQA</text>
+<text x="480" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2 K/V heads</text>
+<text x="480" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">n_kv_head = 2</text>
+<rect x="604" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="604" y="252" width="128" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="612" y="258" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="632" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REPEAT</text>
+<text x="668" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Repeat x4</text>
+<text x="668" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">for the matmul</text>
+<rect x="792" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="792" y="252" width="128" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="800" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="814" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="856" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attention</text>
+<text x="856" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPB 0.8826</text>
+<text x="44" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 14,368,337 / KV CACHE 4x SMALLER / BPB +0.0161 VS CH04</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Query heads</text>
+<rect x="249" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="287" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">GQA step</text>
+<rect x="366" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="404" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Shared K/V heads</text>
+<rect x="526" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="564" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Measured output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch11_gqa.html">Open Figure 11 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Does every query head need its own key and value head?</p>
+<h2>First principles</h2>
+<p>Multi-head attention in chapter 04 runs 8 heads in parallel on the 128-wide
+vector. Each head has its own query, key and value projection of width 16
+(128 / 8). Scores are <code>q @ k^T / sqrt(16)</code>, future positions are masked to
+<code>-inf</code>, softmax turns each row into weights that sum to 1, and the weights mix
+the values. Each head has its own weights: q, k and v map 128 to 128, 49,152
+weights per block, plus the output projection.</p>
+<p>At generation time, a decoder stores the keys and values of earlier tokens so
+it does not recompute them. That storage is the KV cache. With 8 key/value
+heads of width 16, each token adds 128 K numbers and 128 V numbers per layer,
+256 numbers per layer. The cache grows with context length and is often the
+memory limit for long prompts and large batches. The obvious fix is fewer
+heads, but cutting query heads also cuts capacity. The question the obvious
+fix misses is whether the key and value heads must match the query-head count.</p>
+<h2>The idea</h2>
+<p>Keep all 8 query heads and use only 2 key/value heads, each shared by a group
+of 4 query heads: <code>n_head = 8</code>, <code>n_kv_head = 2</code>. The query projection still
+outputs 128 values, but the key and value projections output only
+<code>2 * 16 = 32</code> values each (lines 58-59). Before the score product, each KV
+head is repeated 4 times so the tensor looks like 8 heads and the attention
+math is unchanged. At inference only the 2 real KV heads are cached: 32 K and
+32 V numbers per layer per token, 64 instead of 256, a factor of 4. This is
+grouped-query attention (Ainslie et al. 2023); <code>n_kv_head = 1</code> is multi-query
+attention.</p>
+<h2>Step by step</h2>
+<p>Input x has shape (B, T, 128), for example B = 16 and T = 512.</p>
+<pre tabindex="0"><code>q = q_proj(x) -&gt; (B, T, 128) -&gt; view (B, T, 8, 16) -&gt; transpose (B, 8, T, 16)
+k = k_proj(x) -&gt; (B, T, 32)  -&gt; view (B, T, 2, 16) -&gt; transpose (B, 2, T, 16)
+v = v_proj(x) -&gt; (B, T, 32)  -&gt; view (B, T, 2, 16) -&gt; transpose (B, 2, T, 16)
+repeats = 8 // 2 = 4
+k = k.repeat_interleave(4, dim=1)  -&gt; (B, 8, T, 16), k0,k0,k0,k0,k1,k1,k1,k1
+v = v.repeat_interleave(4, dim=1)  -&gt; (B, 8, T, 16)
+scores = q @ k.transpose(-2, -1) / sqrt(16)   -&gt; (B, 8, T, T)
+</code></pre>
+<p>Query heads 0 to 3 read key/value head 0; query heads 4 to 7 read key/value
+head 1. After the repeat, the mask, softmax, value product and output
+projection match chapter 04.</p>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/chapters/ch11_gqa/model.py</code>:</p>
+<ul>
+<li><code>Config</code> adds <code>n_kv_head = 2</code> at line 41; <code>n_head</code> stays 8 (line 40).</li>
+<li><code>__init__</code> asserts <code>n_head % n_kv_head == 0</code> (line 50) and uses the smaller
+  width in <code>k_proj</code> and <code>v_proj</code> (lines 58-59). <code>q_proj</code>, <code>out_proj</code>, the mask
+  buffer and dropout are unchanged.</li>
+<li><code>forward</code> views k and v with <code>n_kv_head</code> heads at lines 72-73, then repeats
+  them at lines 77-79.</li>
+<li><code>LanguageModel</code> is chapter 04 with the learned position table, pre-norm
+  blocks, manual attention and a 4x ReLU MLP.</li>
+</ul>
+<p>Each block loses 12,288 weights in <code>k_proj</code> and 12,288 in <code>v_proj</code>, 24,576 per
+block. Over 8 blocks that is 196,608 fewer, giving 14,368,337 rather than
+14,564,945.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14368337</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.8826</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>553.8</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>36106.4</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8826 is 0.0161 above chapter 04's 0.8665, at 14,368,337 parameters, 196,608
+fewer. The gap is well above seed noise (chapter 04's three-seed standard
+deviation is 0.0008), so sharing key/value heads costs quality here. Wall
+time is essentially unchanged, 553.8 s against 556.0 s, and throughput is
+36106.4 against 35962.8 tokens/s. This chapter measures training BPB, not
+generation speed, so the KV cache saving is not in the table. A decode
+benchmark at long context showing no memory or speed benefit would change the
+reader's view.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch11_gqa --seed 1 --device cuda
+</code></pre>
+<h2>What to notice</h2>
+<p>The repeat is a forward-pass detail, not saved state; only the <code>n_kv_head</code>
+real heads would be cached. The code here has no cache, so the repeat just
+lines up the math.</p>
+<p>The parameter saving is real but small, 196,608 weights. The point of GQA in
+larger models is the cache: with 2 KV heads out of 8, every layer stores a
+quarter of the keys and values. The ratio <code>n_head / n_kv_head</code> sets the
+multiplier.</p>
+<p>Quality moves the other way. 0.8826 is worse than 0.8665 on this run, so four
+query heads sharing one KV head is a real constraint. A middle setting such as
+<code>n_kv_head = 4</code> is the usual place to look for a better point; this chapter
+tests only 2.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>With <code>n_head = 8</code> and <code>n_kv_head = 2</code>, how many query heads share one
+   key/value head?</li>
+<li>How much smaller is the KV cache per token per layer than chapter 04's, in
+   numbers of cached values?</li>
+<li>After <code>repeat_interleave</code>, what is the shape of k if x has shape
+   (16, 512, 128)?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> <code>8 / 2 = 4</code> query heads per KV head. Chapter 04 caches 128 K and
+128 V values per layer per token; this model caches 32 of each, 64 against
+256, a factor of 4. k has shape (16, 8, 512, 16): batch 16, 8 heads after the
+repeat, 512 tokens, head_dim 16.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch10_alibi.html"><span class="dir">Previous</span><span class="ttl">Chapter 10: ALiBi</span></a>
+<a class="pager-link next" href="ch12_shape.html"><span class="dir">Next</span><span class="ttl">Chapter 12: Width versus depth</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

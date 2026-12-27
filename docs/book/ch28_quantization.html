@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 28: Weight-only quantization - smallLM 101</title>
+  <meta name="description" content="A trained model is mostly weights. How much memory can you save by storing them at 8 or 4 bits instead of 32, and what does that cost in prediction quality?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html" aria-current="page"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html" aria-current="page"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 3: Inference</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">28</span>
+            <h1>Weight-only quantization</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch28-quantization-title ch28-quantization-desc">
+        <title id="ch28-quantization-title">Weight-only quantization</title>
+        <desc id="ch28-quantization-desc">Each fp32 weight row is divided by its absmax scale into int8 or int4 codes and dequantized on the fly for the matmul; both int8 and int4 quantization are supported.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="152" height="12" rx="2" fill="#f5f5f5"/><text x="112" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">WEIGHT-ONLY, INT8 OR INT4</text>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="68" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FP32</text>
+<text x="118" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">fp32 weights</text>
+<text x="118" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one output row</text>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="258" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="250" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SCALE</text>
+<text x="298" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Absmax scale</text>
+<text x="298" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">per-row, float32</text>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="412" y="258" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="430" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+<text x="478" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">int8 codes</text>
+<text x="478" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">qmax 127 or 7</text>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="592" y="258" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="606" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DEQ</text>
+<text x="658" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dequantize</text>
+<text x="658" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">code x scale, on fly</text>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="772" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="788" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GEMM</text>
+<text x="838" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Matmul</text>
+<text x="838" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">x @ dequantized W</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Pipeline step</text>
+<rect x="361" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="399" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Focal step</text>
+<rect x="489" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="527" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch28_quantization.html">Open Figure 28 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> A trained model is mostly weights. How much memory can you save
+by storing them at 8 or 4 bits instead of 32, and what does that cost in
+prediction quality?</p>
+<h2>First principles</h2>
+<p>A float32 parameter takes 4 bytes. The default model has 14,564,945
+parameters, so its weights occupy 14,564,945 x 4 = 58,259,780 bytes. Outside
+the blocks sit the token embedding (6,432,896 values), position embedding
+(65,536) and output head (6,432,896 weights plus a 50,257 bias). The 8 blocks
+hold 1,583,104 parameters, 1,572,864 of them weights in 48 linear layers.</p>
+<p>Each linear layer stores a matrix <code>(out_features, in_features)</code>; each row is
+one dot product. Eight bits cuts a weight to one quarter, 4 bits
+to one eighth. Rounding every weight fails because rows differ in scale: a
+row with absmax 0.01 would round to zero sharing a scale with a row of absmax
+2.0. Symmetric per-row quantization uses
+<code>scale = absmax(row) / qmax</code>, with <code>qmax</code> 127 for 8 bits and 7 for 4 bits,
+stores <code>q = clamp(round(w / scale), -qmax, qmax)</code>, and rebuilds
+<code>w_hat = q x scale</code>. Loss is rounding error of at most half a step; the 4-bit
+step is 127 / 7 = 18.1 times coarser.</p>
+<h2>The idea</h2>
+<p>Keep the finished float32 model and swap the linear layers inside the blocks
+for <code>QuantizedLinear</code>. Each stores int8 values and one float32 absmax scale
+per output row, dequantizing inside <code>forward</code>. Nothing is retrained and
+there is no calibration: this is post-training quantization. Embeddings,
+LayerNorm, output head and biases stay float32, so the byte count shows how
+much storage lives in quantizable layers.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Build the default model, optionally loading a float32 checkpoint.</li>
+<li><code>quantize_model</code> walks <code>model.blocks</code>; <code>_replace_linears</code> swaps each
+   <code>nn.Linear</code> for <code>QuantizedLinear(linear, bits)</code>. Layers outside the blocks
+   are untouched.</li>
+<li>In the constructor set <code>qmax = (1 &lt;&lt; (bits - 1)) - 1</code>,
+   <code>row_absmax = weight.abs().amax(dim=1).clamp(min=1e-8)</code> and
+   <code>scale = row_absmax / qmax</code>, then store
+   <code>qweight = round(weight / scale[:, None]).clamp(-qmax, qmax)</code> as int8;
+   bias stays float32.</li>
+<li>In <code>forward</code>, rebuild
+   <code>weight = qweight.to(x.dtype) * scale.to(x.dtype)[:, None]</code> and call
+   <code>F.linear(x, weight, bias)</code>.</li>
+<li><code>run.py</code> evaluates fp32, int8 and int4 from deep copies with
+   <code>weight_bytes</code> and val BPB.</li>
+</ol>
+<pre tabindex="0"><code>qmax = 127 for 8 bits, 7 for 4 bits
+scale[row] = max(abs(weight[row])) / qmax
+qweight = round(weight / scale) clamped to [-qmax, qmax]
+weight_hat = qweight * scale        # inside forward
+</code></pre>
+<p>For the row <code>[0.5, -1.0, 0.2, 0.0]</code>, 8 bits stores <code>[64, -127, 25, 0]</code> and
+rebuilds <code>[0.5039, -1.0, 0.1969, 0.0]</code>; 4 bits stores <code>[3, -7, 1, 0]</code> and
+rebuilds <code>[0.4286, -1.0, 0.1429, 0.0]</code>.</p>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/chapters/ch28_quantization/model.py</code>, <code>QuantizedLinear</code> (lines
+35-72) quantizes in its constructor and dequantizes in <code>forward</code> (lines
+69-72). <code>_replace_linears</code> (lines 75-80) is the recursive swap, and
+<code>quantize_model</code> (lines 83-95) applies it only to <code>model.blocks</code>. The config
+(lines 26-32) is chapter 04's: vocab_size 50257, context_size 512, n_embd 128,
+n_head 8, n_layer 8, giving 48 quantized linears. <code>run.py</code>'s <code>weight_bytes</code>
+charges <code>bits</code> per quantized weight, 32 bits per row scale, and 4 bytes per
+remaining float32 parameter.</p>
+<h2>Result</h2>
+<p>not measured yet. There is no <code>results/ch28_quantization.json</code> and no
+trained-checkpoint BPB numbers to quote. On a trained checkpoint, <code>run.py</code>
+evaluates the same weights at fp32, int8 and int4, reports weight bytes and
+val BPB, and writes <code>results/ch28_quantization_seed1337.json</code>. The weights
+are chapter 04's default model: Params 14564945 and Val BPB 0.8665 in
+<code>results/ch04_transformer.json</code>.</p>
+<p>Storage follows from the default config and <code>weight_bytes</code>: fp32 is
+58,259,780 bytes, int8 53,578,052 bytes, int4 52,791,620 bytes, saving 8.0%
+and 9.4%. Only the 1,572,864 block-linear weights are quantized; embeddings
+and head hold 12,931,328 float32 values.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.chapters.ch28_quantization.run --corpus data/tinystories_valid.txt --checkpoint path.pt
+</code></pre>
+<p>Without <code>--checkpoint</code> it keeps random initialization and says so; its BPB
+sits near the uniform baseline, testing the quantization code, not the
+quality cost.</p>
+<h2>What to notice</h2>
+<p>The saving is small because embeddings and the output head stay float32; the
+head alone is larger than all 48 block linears, so only 10.8% of parameters
+are quantized.</p>
+<p>The int4 variant does not pack two values per byte. <code>qweight</code> is an int8
+tensor with values in <code>[-7, 7]</code>, so resident memory stays one byte per weight;
+<code>weight_bytes</code> charges 0.5 bytes per int4 weight, the size after packing,
+which this chapter does not implement.</p>
+<p>Dequantization happens in <code>forward</code>, so this saves storage but not necessarily
+time. Watch bytes saved per BPB lost against 0.8665; until
+<code>run.py</code> runs on a trained checkpoint, there is no measured BPB.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why is the int8 saving only 8.0% when 8-bit storage is one quarter the size
+   of 32-bit storage?</li>
+<li>A weight row has absmax 2.0. With 8-bit per-row quantization, what is the
+   scale and the reconstructed largest weight?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> Only 1,572,864 of 14,564,945 parameters (10.8%) are block
+linear weights; the rest are float32 embeddings, head, LayerNorm and biases,
+so saving 75% there is about 8% overall. The scale is 2.0 / 127,
+about 0.01575; the largest weight stores as 127 and rebuilds to 2.0.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch27_speculative.html"><span class="dir">Previous</span><span class="ttl">Chapter 27: Prompt-lookup speculative decoding</span></a>
+<a class="pager-link next" href="ch29_batching.html"><span class="dir">Next</span><span class="ttl">Chapter 29: Batched generation</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

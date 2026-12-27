@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 02: The fixed-window MLP - smallLM 101</title>
+  <meta name="description" content="Can a neural network predict the next token from a fixed window of previous tokens, with no attention at all?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html" aria-current="page"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html" aria-current="page"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 0: Earn the transformer</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">02</span>
+            <h1>The fixed-window MLP</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch02_mlp-title ch02_mlp-desc">
+        <title id="ch02_mlp-title">The fixed-window MLP</title>
+        <desc id="ch02_mlp-desc">The chapter 02 fixed-window MLP: a 64-token context is embedded, concatenated into a flat 4,096-wide vector, passed through a 208-wide ReLU hidden layer, and projected by the output head to 50,257 scores, with 14,572,337 parameters.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="208" height="12" rx="2" fill="#f5f5f5"/><text x="140" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FIXED-WINDOW MLP: 14,572,337 PARAMS</text>
+<path d="M 192,288 L 224,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 372,288 L 404,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 552,288 L 584,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 764,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="148" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="52" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="64" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="118" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token window</text>
+<text x="118" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64-token context</text>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="224" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="232" y="258" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="246" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EMB</text>
+<text x="298" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Embedding</text>
+<text x="298" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">50,257 x 64</text>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="404" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="412" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="428" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FLAT</text>
+<text x="478" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Concat</text>
+<text x="478" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64 x 64 -&gt; 4,096</text>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="584" y="252" width="148" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="592" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="606" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MLP</text>
+<text x="658" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hidden 208</text>
+<text x="658" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4,096 -&gt; 208, ReLU</text>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="764" y="252" width="148" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="772" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="788" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HEAD</text>
+<text x="838" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Output head</text>
+<text x="838" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">208 -&gt; 50,257</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Input</text>
+<rect x="217" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="255" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Model layer</text>
+<rect x="350" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="388" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch02_mlp.html">Open Figure 02 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Can a neural network predict the next token from a fixed window
+of previous tokens, with no attention at all?</p>
+<h2>First principles</h2>
+<p>A chapter 01 bigram looks at one previous token. To use more history, feed a
+fixed window of <code>context_size = 64</code> previous tokens into a neural network.
+Each token id indexes a row of an embedding table: an embedding is a learned
+vector of numbers, here length <code>n_embd = 64</code>, so the table has 50,257 rows
+and shape <code>(50257, 64)</code>. Stacking 64 vectors gives 4,096 numbers. An MLP
+(multilayer perceptron) maps that flat vector through a hidden layer (<code>fc1</code>:
+4,096 inputs to <code>hidden = 208</code> units), a ReLU (<code>max(0, x)</code>), and a linear
+output layer (<code>fc2</code>: 208 to 50,257 logits). A logit is an unnormalized score
+for one vocabulary token before softmax turns the row into probabilities.
+Cross entropy is the loss, <code>-ln p(correct)</code>. The model has 14,572,337
+parameters.</p>
+<p>No single learned function is shared across time slots: the model
+concatenates the 64 positions in a fixed order and flattens them, so position
+0 and position 63 enter different input weights of <code>fc1</code>. The same token in
+the first slot and in the last slot has no shared role, and the hard 64-token
+cut-off hides anything older. Chapter 03 replaces slots with content-based
+attention.</p>
+<h2>The idea</h2>
+<p>This is the model of Bengio et al. (2003), "A Neural Probabilistic Language
+Model". Learned embeddings let similar tokens share statistics, and the MLP
+can learn any function of the whole window. The chapter isolates the cost of
+fixed slots. There is no attention, no residual connection, and no
+normalization layer.</p>
+<h2>Step by step</h2>
+<ol>
+<li>Given ids of shape <code>(B, T)</code>, append <code>C - 1 = 63</code> left-pad tokens
+   (<code>pad_id = 50256</code>, the last vocabulary id) where history is missing. For
+   <code>B = 2</code> and <code>T = 8</code>, the padded tensor has shape <code>(2, 71)</code>.</li>
+<li>Embed every padded id: <code>(2, 71) -&gt; (2, 71, 64)</code>.</li>
+<li>Slide a window of 64 embeddings with <code>unfold(1, 64, 1)</code>, giving
+   <code>(B, T, 64, 64)</code>: one 64-token window for each of the <code>T</code> positions.</li>
+<li>Flatten each window to 4,096 values: <code>(B, T, 64, 64) -&gt; (B * T, 4096)</code>.</li>
+<li>Apply dropout, then <code>fc1</code> (4096 -&gt; 208), ReLU, and <code>fc2</code> (208 -&gt; 50,257)
+   to get logits <code>(B * T, 50257)</code>, reshaped back to <code>(B, T, 50257)</code>.</li>
+<li>
+<p>Compute cross entropy against the next-token targets.</p>
+<p>padded = cat([pad x (C - 1), idx], dim=1)          # (B, T + C - 1)
+emb = token_embedding[padded]                      # (B, T + C - 1, E)
+windows = unfold(emb, dim=1, size=C, step=1)       # (B, T, C, E)
+flat = reshape(windows, (B * T, C * E))
+h = relu(flat @ fc1_weight + fc1_bias)             # (B * T, hidden)
+logits = h @ fc2_weight + fc2_bias                 # (B * T, vocab)</p>
+</li>
+</ol>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch02_mlp/model.py</code> defines the first neural model. <code>Config</code>
+(lines 24-29) sets <code>vocab_size = 50257</code>, <code>context_size = 64</code>, <code>n_embd = 64</code>,
+<code>hidden = 208</code>, and <code>dropout = 0.1</code>. <code>MLPLanguageModel</code> starts at line 32
+with the embedding at line 39 and the two linear layers at lines 41-42. The
+left padding is at lines 63-65, <code>unfold</code> at line 72, the flatten at line 76,
+and the MLP at lines 80-82. Parameter count is 14,572,337: 3,216,448 in the
+embedding, 852,176 in <code>fc1</code>, and 10,503,713 in <code>fc2</code>.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Wall time</td>
+<td>not measured yet</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>not measured yet</td>
+</tr>
+</tbody>
+</table></div>
+<p>No measured row exists yet, so there is no BPB to compare with chapter 04's
+0.8665. The shapes and 14,572,337 parameters are verified from the code;
+quality is not. A run on the same split and token budget would show whether
+fixed windows close the gap to attention.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch02_mlp --seed 1 --device cuda
+</code></pre>
+<h2>What to notice</h2>
+<p>The window is fixed at 64 tokens and the forward pass raises an error above
+that length. Content older than the window is unreachable. Chapter 04 sets
+<code>context_size = 512</code> and makes each query read any earlier position directly.</p>
+<p>The vocabulary projection dominates the parameter count. <code>fc2</code> alone has
+10,503,713 parameters and the embedding has 3,216,448, while <code>fc1</code> has
+852,176. Tying the embedding and output head in chapter 05 targets this kind
+of cost.</p>
+<p>Padding is not masked. Positions near the start of a sequence see 63 pad
+tokens, using id 50256, also the GPT-2 end-of-text token. The model has to
+learn that pads carry no history. Chapter 03 needs no padding.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why does the model need <code>C - 1 = 63</code> left-pad tokens?</li>
+<li>For <code>B = 2</code>, <code>T = 8</code>, what are the shapes after <code>unfold</code> and after <code>fc1</code>?</li>
+<li>Why does swapping two tokens in the window change more than the same two
+   vectors swapped in an unordered set?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> Each of the <code>T</code> positions needs a full 64-token window, and
+padding supplies the missing history at the start, so the padded length is
+<code>T + 63</code>. <code>unfold</code> gives <code>(2, 8, 64, 64)</code>; flattening gives <code>(16, 4096)</code> and
+<code>fc1</code> gives <code>(16, 208)</code>. The flattened vector carries each token in a fixed
+slot, and <code>fc1</code> has separate input weights for each slot, so position matters
+to the MLP.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch01_bigram.html"><span class="dir">Previous</span><span class="ttl">Chapter 01: Counting bigrams</span></a>
+<a class="pager-link next" href="ch03_attention.html"><span class="dir">Next</span><span class="ttl">Chapter 03: Single-head causal attention</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 09: Rotary position embeddings (RoPE) - smallLM 101</title>
+  <meta name="description" content="Does position have to be a learned vector added to the input?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html" aria-current="page"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html" aria-current="page"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 1: Architecture, one change at a time</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">09</span>
+            <h1>Rotary position embeddings (RoPE)</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch09-rope-title ch09-rope-desc">
+        <title id="ch09-rope-title">RoPE: position by rotation</title>
+        <desc id="ch09-rope-desc">Queries and keys are split into adjacent channel pairs, each pair is rotated by an angle that grows with the token index, and the resulting dot product depends only on the distance between the two tokens before it feeds attention.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="132" height="12" rx="2" fill="#f5f5f5"/><text x="102" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ROPE INSIDE EACH HEAD</text>
+<path d="M 168,288 L 228,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 356,288 L 416,288" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 544,288 L 604,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 732,288 L 792,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="180" y="268" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="198" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SPLIT</text>
+<rect x="364" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="386" y="277" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROTATE</text>
+<rect x="560" y="268" width="28" height="12" rx="2" fill="#f5f5f5"/><text x="574" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DOT</text>
+<rect x="740" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="762" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ATTEND</text>
+<rect x="40" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="252" width="128" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="258" width="24" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="60" y="267" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="104" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">q and k</text>
+<text x="104" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">inside each head</text>
+<rect x="228" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="228" y="252" width="128" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="236" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="252" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PAIR</text>
+<text x="292" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2D pairs</text>
+<text x="292" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">adjacent channels</text>
+<rect x="416" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="416" y="252" width="128" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="424" y="258" width="32" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="440" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROPE</text>
+<text x="480" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Rotate</text>
+<text x="480" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">by m * theta_i</text>
+<rect x="604" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="604" y="252" width="128" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="612" y="258" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="624" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QK</text>
+<text x="668" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dot product</text>
+<text x="668" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">depends on m - n</text>
+<rect x="792" y="252" width="128" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="792" y="252" width="128" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="800" y="258" width="28" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="814" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="856" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attention</text>
+<text x="856" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPB 0.7999</text>
+<text x="44" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 14,499,409 / POSITION TABLE REMOVED, -65,536 PARAMS</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Query and key vectors</text>
+<rect x="303" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="341" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">RoPE step</text>
+<rect x="425" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="463" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The part under test</text>
+<rect x="601" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="639" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Measured output</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch09_rope.html">Open Figure 09 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> Does position have to be a learned vector added to the input?</p>
+<h2>First principles</h2>
+<p>Tokens arrive as integers with no order. The embedding table gives a token id
+the same 128-number vector wherever it appears, and the dot products in
+attention do not know positions. Without a position signal the model sees a
+bag of tokens: "dog bites man" and "man bites dog" have the same multiset.</p>
+<p>Chapter 04 adds a learned position table of shape (512, 128), 65,536
+parameters, one 128-number vector per slot, added to each token vector. Slot
+100 has its own vector, the model has no direct notion of distance, and
+position 512 does not exist. Inside attention, each of 8 heads works on 16
+numbers (128 / 8), and the dot product <code>q . k</code> needs to know how far apart two
+tokens are.</p>
+<h2>The idea</h2>
+<p>RoPE (Su et al. 2021, "RoFormer") rotates queries and keys inside each head.
+Treat each adjacent pair of the 16 channels as a 2D point. For pair j and
+position t, rotate that point by <code>theta = t * 10000^(-j/8)</code>. The dot product
+of two rotated vectors depends only on the angle difference, so it depends on
+the distance between tokens rather than their absolute slots. Values are not
+rotated. There is no learned position table: cos and sin come from a fixed
+formula and are stored as non-persistent buffers. That removes 65,536
+parameters against chapter 04.</p>
+<h2>Step by step</h2>
+<p>A head has <code>head_dim = 16</code>, so 8 adjacent pairs. The frequency for pair j is
+<code>10000^(-j/8)</code>: 1.0, 0.316, 0.1, 0.032, 0.01, 0.0032, 0.001, 0.00032. Pair 0
+rotates fastest; pair 7 barely at all.</p>
+<pre tabindex="0"><code>for t in 0..T-1:
+    for j in 0..7:
+        theta = t * 10000^(-j/8)
+        (q[2j], q[2j+1]) = rotate(q[2j], q[2j+1], theta)
+        (k[2j], k[2j+1]) = rotate(k[2j], k[2j+1], theta)
+        # rotate(a, b, theta) = (a*cos - b*sin, b*cos + a*sin)
+</code></pre>
+<p>The code applies this with <code>x * cos + rotate_half(x) * sin</code>, where
+<code>rotate_half</code> maps <code>(x0, x1, x2, x3)</code> to <code>(-x1, x0, -x3, x2)</code>. That repeats
+the pair rotation down the channel list.</p>
+<p>A concrete case: the unit vector (1, 0) for pair 0 at position 0 stays (1, 0).
+At position 1 it becomes <code>(cos 1, sin 1) = (0.540, 0.841)</code>. A key at position
+0 stays (1, 0), so that pair contributes 0.540 to the query-key dot product
+instead of 1.0. The result therefore depends on distance <code>m - n</code>. Causal
+masking still blocks future keys.</p>
+<h2>What changed in the code</h2>
+<p>In <code>smalllm/chapters/ch09_rope/model.py</code>:</p>
+<ul>
+<li><code>build_rope_tables</code> (lines 38-49) returns cos and sin tables of shape
+  (512, 8), one angle per pair per position.</li>
+<li><code>rotate_half</code> (lines 51-55) produces the sign-flipped channel swap.</li>
+<li><code>apply_rope</code> (lines 80-88) computes <code>x * cos + rotate_half(x) * sin</code> for a
+  (B, 8, T, 16) tensor and runs on q and k at lines 97-98.</li>
+<li>The tables are non-persistent buffers (lines 77-78): not parameters, and not
+  in the state dict.</li>
+<li>In <code>LanguageModel.forward</code>, the position table and its addition are gone:
+  line 161 is just <code>x = self.token_embedding(idx)</code>.</li>
+</ul>
+<p><code>Config</code> is unchanged: vocab 50257, context 512, <code>n_embd = 128</code>, <code>n_head = 8</code>,
+<code>n_layer = 8</code>.</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14499409</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.7999</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>566.7</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>35284.8</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.7999 is 0.0666 below chapter 04's 0.8665, the largest single-change gain up
+to this chapter, with 14,499,409 parameters, 65,536 fewer than chapter 04.
+The gap is far outside seed noise (chapter 04's three-seed standard deviation
+is 0.0008). Wall time rose to 566.7 s from 556.0 s and throughput slipped to
+35284.8 from 35962.8 tokens/s, so rotation costs a little compute. The gain
+shrinking on more seeds, or a learned table with a relative bias matching it
+at a longer context, would change the reader's view; this run only evaluates
+512 tokens.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">python -m smalllm.core.train --chapter ch09_rope --seed 1 --device cuda
+</code></pre>
+<h2>What to notice</h2>
+<p>Position now enters at every attention layer, not once at the input; the same
+vector can be rotated differently in every block.</p>
+<p>Only q and k are rotated; values are left alone. Rotating v would change the
+averaged vectors without changing which positions attend to which. Rotation
+preserves length (<code>cos^2 + sin^2 = 1</code>), so attention scores keep their scale.</p>
+<p>The tables cover 512 positions because that is <code>context_size</code>, and the model
+raises a <code>ValueError</code> for longer input (line 159). Going past 512 would need
+larger tables; the formula allows it, but this chapter does not measure it.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why does rotating q and k make the attention score depend on distance
+   rather than absolute position?</li>
+<li>At head_dim 16, which channel pair rotates fastest, and how much does it
+   rotate per position?</li>
+<li>Does RoPE change the parameter count of the attention projections? Why or
+   why not?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> Rotating by an angle that grows with position makes q at
+position m and k at position n have a dot product that depends on the angle
+difference, proportional to <code>m - n</code>. Pair 0 (channels 0 and 1) rotates
+fastest, by 1 radian per position, because its frequency is 1. No: the
+projections keep their shapes, RoPE adds no learned weights, and the tables
+are fixed non-persistent buffers.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch08_swiglu.html"><span class="dir">Previous</span><span class="ttl">Chapter 08: SwiGLU</span></a>
+<a class="pager-link next" href="ch10_alibi.html"><span class="dir">Next</span><span class="ttl">Chapter 10: ALiBi</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>

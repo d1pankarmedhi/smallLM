@@ -5,23 +5,74 @@
 **Question:** Training cost is hours of GPU time. Where does the time and
 memory go on real hardware, and which changes buy speed without touching math?
 
-**What changed:** In `smalllm/chapters/ch18_precision/model.py` the three
-separate `q_proj`, `k_proj`, `v_proj` layers become one `c_attn` matrix of
-shape (n_embd, 3 * n_embd) (line 61), split into q, k and v along the last
-dimension (line 73): same parameters, one matmul instead of three. Each block
-can run through `torch.utils.checkpoint.checkpoint` (line 142) when
-`checkpoint_blocks` is set (line 51, default False), which recomputes
-activations in backward instead of storing them. `fused_adamw` defaults to
-True (line 50). Outside the model the harness runs autocast in float16 on
-CUDA, and `--set compile=True` opts into `torch.compile`.
+## First principles
 
-**Why it works:** None of these changes the arithmetic. Fused AdamW updates
-parameter, gradient and moments in one kernel; mixed precision halves the
-activation footprint and runs matmuls on tensor cores; one fused qkv launch
-replaces three. Activation checkpointing trades 20-30% more compute for a
-smaller activation footprint, and `torch.compile` stays opt-in.
+One training step starts with a batch: 16 rows of 512 token ids, shape
+(16, 512). A token is one vocabulary index (`vocab_size` 50257); the embedding
+turns each id into a vector of length 128, giving (16, 512, 128). In each of 8
+blocks, attention splits the 128 channels into 8 heads of 16 and compares each
+position's query with the keys of earlier positions, producing scores of shape
+(16, 8, 512, 512). The output head maps the final hidden state to 50257 logits
+per position; softmax turns logits into probabilities, cross entropy gives the
+loss, and backward computes one gradient per parameter.
 
-**Result:**
+The obvious approach is chapter 04's code: three separate q, k and v
+projections, activations saved for backward, standard AdamW. It works but moves
+more memory than the arithmetic needs: one float32 score tensor of shape
+(16, 8, 512, 512) is 134 MB, and eight blocks of saved attention weights exceed
+1 GB.
+
+## The idea
+
+Keep chapter 04's arithmetic and change only execution. One `c_attn` matrix of
+shape (128, 384) replaces the three (128, 128) projections: the same 49152
+weights, one matmul split into q, k and v. With `checkpoint_blocks` on, each
+block goes through `torch.utils.checkpoint.checkpoint` and is recomputed in
+backward. `fused_adamw` switches to a fused optimizer kernel, the harness
+runs float16 autocast on CUDA, and `torch.compile` is opt-in via `compile`.
+
+## Step by step
+
+1. Batch (16, 512) goes through token and position embeddings to x of shape
+   (16, 512, 128).
+2. `c_attn` maps 128 -> 384; splitting the last dimension into three 128-wide
+   pieces gives q, k and v, each reshaped to (16, 8, 512, 16).
+3. Scores `q @ k^T` have shape (16, 8, 512, 512), scaled by
+   `1 / sqrt(16) = 0.25`, masked to -inf for future positions, softmaxed,
+   multiplied by v, and merged back to (16, 512, 128).
+4. With `checkpoint_blocks` and gradients on, the block runs once in forward
+   and again in backward to rebuild activations; off, it runs once.
+5. `fused_adamw` makes `build_optimizer` request `torch.optim.AdamW(...,
+   fused=True)` on CUDA, updating each parameter and both moments in one
+   kernel. Autocast runs eligible ops in float16 while parameters and optimizer
+   state stay float32; `GradScaler` scales the loss so small float16 gradients
+   do not underflow.
+
+```text
+x = token_embedding(idx) + position_embedding(arange(T))
+for block in blocks:
+    if checkpoint_blocks and grad_enabled:
+        x = checkpoint(block, x)   # recompute in backward
+    else:
+        x = block(x)               # c_attn: 128 -> 384, split q, k, v
+logits = lm_head(ln_f(x))
+```
+
+## What changed in the code
+
+In `smalllm/chapters/ch18_precision/model.py`, Config lines 50-51 set
+`fused_adamw = True` and `checkpoint_blocks = False`. `c_attn` (line 61) has
+weight shape (384, 128), and line 73 splits its output with `.split(C,
+dim=-1)`. The checkpoint branch is lines 142-146, guarded by
+`checkpoint_blocks` and `torch.is_grad_enabled()`.
+
+Outside the model, `smalllm/core/optim.py` line 121 enables fused AdamW only
+when `fused_adamw` and CUDA are both available. `smalllm/core/train.py` lines
+107-109 set `use_amp` on CUDA, choose float16 autocast, and build `GradScaler`;
+line 123 wraps the forward in `torch.autocast`. The inherited `compile = False`
+turns on `torch.compile` only with `--set compile=True`.
+
+## Result
 
 | Field | Value |
 |---|---|
@@ -32,7 +83,14 @@ smaller activation footprint, and `torch.compile` stays opt-in.
 | Train tokens/s | 36726.5 |
 | Device | Tesla T4 |
 
-**Run it:**
+0.8659 matches chapter 04's 0.8665 +- 0.0008: a 0.0006 gap, inside seed
+noise, as expected when the arithmetic is unchanged. The win is execution:
+544.5 s against 556.0 s, 36726.5 tokens/s against 35962.8. Peak memory was
+6956.6 MB against 6987.6 MB, since checkpointing was off. With one seed, part
+of a 2% wall-time gap could be noise; lower memory with `checkpoint_blocks=True`
+at the same BPB would be stronger evidence.
+
+## Run it
 
 ```sh
 colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch18_precision
@@ -41,7 +99,32 @@ colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapt
 The recorded row is seed 1 with checkpointing off, from
 `smalllm.core.train --chapter ch18_precision --seed 1 --device cuda`.
 
-**What to notice:** 0.8659 sits inside the 0.8665 +- 0.0008 baseline band,
-which is the point: same math, same quality. The measured win is speed, 544.5
-s against 556.0 s (36726.5 against 35962.8 tokens/s), with peak memory 6956.6
-MB against 6987.6 MB because checkpointing was off.
+## What to notice
+
+Fused qkv is an exact rewrite: parameter count stays 14564945 and attention
+math is unchanged. `fused_adamw=True` is silent on CPU because `build_optimizer`
+falls back without CUDA. Checkpointing, when on, runs each block forward twice
+during training (the code comment says 20-30% more compute) to lower activation
+memory; evaluation has gradients off, so line 142 never triggers there.
+
+Autocast is on for every CUDA chapter, so the difference from chapter 04 is
+the fused qkv plus `fused_adamw`. `torch.compile` stays opt-in because the
+docstring says it runs with `--set compile=True` on Linux/CUDA and may need
+Triton on Windows. Larger models use the same mixed precision and checkpointing.
+
+## Check yourself
+
+1. Why can one (128, 384) linear layer replace three (128, 128) layers?
+2. What changes when `checkpoint_blocks=True`, and what does not?
+3. Under autocast, which tensors are float16 and which stay float32, and why?
+
+**Answers.**
+
+1. Stacking the three matrices along the output dimension gives one (128, 384)
+   weight matrix; one matmul and a split give the same q, k, v from the same
+   49152 weights.
+2. Activation memory drops and compute rises because each block is recomputed
+   in backward; parameters, gradients and predictions are unchanged up to
+   rounding, and evaluation skips it.
+3. Matmuls run in float16; parameters, gradients and optimizer state stay
+   float32 for range and precision, with `GradScaler` scaling the loss.

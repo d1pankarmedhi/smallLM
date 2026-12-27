@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 16: Initialization and learning-rate schedule - smallLM 101</title>
+  <meta name="description" content="With the architecture and the data fixed, how much of the final score comes from initialization and from the shape of the learning-rate curve?">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/book.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="site-title" href="../index.html">smallLM 101</a>
+      <p class="site-sub">A language model, one measured change at a time</p>
+      <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html" aria-current="page"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+    </aside>
+    <div class="main-column">
+      <header class="mobile-bar">
+        <a class="site-title" href="../index.html">smallLM 101</a>
+      </header>
+      <details class="mobile-toc">
+        <summary>Contents</summary>
+        <nav class="toc-nav" aria-label="Book contents">
+<p class="nav-part">Part 0: Earn the transformer</p>
+<a href="ch00_metric.html"><span class="nav-num">00</span><span>The instrument</span></a>
+<a href="ch01_bigram.html"><span class="nav-num">01</span><span>Counting bigrams</span></a>
+<a href="ch02_mlp.html"><span class="nav-num">02</span><span>The fixed-window MLP</span></a>
+<a href="ch03_attention.html"><span class="nav-num">03</span><span>Single-head causal attention</span></a>
+<a href="ch04_transformer.html"><span class="nav-num">04</span><span>The transformer baseline</span></a>
+<p class="nav-part">Part 1: Architecture, one change at a time</p>
+<a href="ch05_tying.html"><span class="nav-num">05</span><span>Weight tying</span></a>
+<a href="ch06_norm.html"><span class="nav-num">06</span><span>RMSNorm</span></a>
+<a href="ch07_sdpa.html"><span class="nav-num">07</span><span>Fused scaled dot-product attention</span></a>
+<a href="ch08_swiglu.html"><span class="nav-num">08</span><span>SwiGLU</span></a>
+<a href="ch09_rope.html"><span class="nav-num">09</span><span>Rotary position embeddings (RoPE)</span></a>
+<a href="ch10_alibi.html"><span class="nav-num">10</span><span>ALiBi</span></a>
+<a href="ch11_gqa.html"><span class="nav-num">11</span><span>Grouped-query attention (GQA)</span></a>
+<a href="ch12_shape.html"><span class="nav-num">12</span><span>Width versus depth</span></a>
+<a href="ch13_vocab.html"><span class="nav-num">13</span><span>A smaller vocabulary</span></a>
+<a href="ch14_mla.html"><span class="nav-num">14</span><span>Latent KV cache (MLA)</span></a>
+<a href="ch15_modern.html"><span class="nav-num">15</span><span>The modern tiny stack</span></a>
+<p class="nav-part">Part 2: Training and data</p>
+<a href="ch16_schedule.html" aria-current="page"><span class="nav-num">16</span><span>Initialization and learning-rate schedule</span></a>
+<a href="ch17_optimizer.html"><span class="nav-num">17</span><span>The optimizer</span></a>
+<a href="ch17_muon.html"><span class="nav-num">17b</span><span>Muon optimizer</span></a>
+<a href="ch18_precision.html"><span class="nav-num">18</span><span>Precision and speed under the hood</span></a>
+<a href="ch19_batch.html"><span class="nav-num">19</span><span>Batch size and gradient accumulation</span></a>
+<a href="ch20_pipeline.html"><span class="nav-num">20</span><span>The input pipeline</span></a>
+<a href="ch21_data.html"><span class="nav-num">21</span><span>Data size and duplication</span></a>
+<a href="ch22_regularization.html"><span class="nav-num">22</span><span>Dropout and weight decay</span></a>
+<p class="nav-part">Part 3: Inference</p>
+<a href="ch23_kv_cache.html"><span class="nav-num">23</span><span>The KV cache</span></a>
+<a href="ch24_static_cache.html"><span class="nav-num">24</span><span>A static preallocated cache</span></a>
+<a href="ch25_last_logits.html"><span class="nav-num">25</span><span>The output head on the last position only</span></a>
+<a href="ch26_sampling.html"><span class="nav-num">26</span><span>Decoding strategies</span></a>
+<a href="ch27_speculative.html"><span class="nav-num">27</span><span>Prompt-lookup speculative decoding</span></a>
+<a href="ch28_quantization.html"><span class="nav-num">28</span><span>Weight-only quantization</span></a>
+<a href="ch29_batching.html"><span class="nav-num">29</span><span>Batched generation</span></a>
+</nav>
+      </details>
+      <main id="main" tabindex="-1">
+        <header class="chapter-head">
+          <p class="kicker">Part 2: Training and data</p>
+          <div class="title-row">
+            <span class="chapter-num" aria-hidden="true">16</span>
+            <h1>Initialization and learning-rate schedule</h1>
+          </div>
+        </header>
+
+        <figure class="chapter-figure">
+          <div class="figure-scroll" role="region" aria-label="Chapter figure, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ch16-schedule-title ch16-schedule-desc">
+        <title id="ch16-schedule-title">Initialization and schedule</title>
+        <desc id="ch16-schedule-desc">Training flow of the chapter 16 recipe: residual projections start scaled down, a 150-step linear warmup leads into the focal cosine or WSD learning-rate decay, and the run ends at the 20M-token budget.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="28" y="196" width="904" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/><rect x="36" y="200" width="96" height="12" rx="2" fill="#f5f5f5"/><text x="84" y="209" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TRAINING RECIPE</text>
+<path d="M 220,288 L 276,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 452,288 L 508,288" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 684,288 L 740,288" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="226" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="248" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STEP 0</text>
+<rect x="458" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="480" y="277" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WARMUP</text>
+<rect x="694" y="268" width="36" height="12" rx="2" fill="#f5f5f5"/><text x="712" y="277" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DECAY</text>
+<rect x="44" y="252" width="176" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="44" y="252" width="176" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="52" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="68" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">INIT</text>
+<text x="132" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scaled init</text>
+<text x="132" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1 / sqrt(2 * n_layer)</text>
+<rect x="276" y="252" width="176" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="276" y="252" width="176" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="284" y="258" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="300" y="267" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WARM</text>
+<text x="364" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Warmup</text>
+<text x="364" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">150 steps, linear</text>
+<rect x="508" y="252" width="176" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="508" y="252" width="176" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="516" y="258" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="534" y="267" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SCHED</text>
+<text x="596" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">LR decay</text>
+<text x="596" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cosine or WSD, min 1e-4</text>
+<rect x="740" y="252" width="176" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="740" y="252" width="176" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="748" y="258" width="40" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+<text x="768" y="267" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BUDGET</text>
+<text x="828" y="292" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token budget</text>
+<text x="828" y="308" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">20M tokens, BPB 0.8465</text>
+<text x="44" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">PARAMS 14,564,945 / BPB 0.8465 / 0.0200 BELOW CH04, SAME PARAMS</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Training stage</text>
+<rect x="265" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="303" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Schedule under test</text>
+<rect x="441" y="537" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="479" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Budget and score</text>
+      </svg>
+          </div>
+          <figcaption>Scroll sideways if the figure is wider than the page. <a href="../diagrams/ch16_schedule.html">Open Figure 16 on its own page</a> for printing or zooming.</figcaption>
+        </figure>
+
+        <div class="prose">
+<p class="question"><strong>Question:</strong> With the architecture and the data fixed, how much of the final
+score comes from initialization and from the shape of the learning-rate curve?</p>
+<h2>First principles</h2>
+<p>Chapter 04's block computes <code>x = x + attn(ln1(x))</code> and then
+<code>x = x + mlp(ln2(x))</code>. The vector <code>x</code>, shape <code>(B, T, 128)</code>, is the residual
+stream: every sublayer reads it and writes its result back by addition. At
+step 0 the model has 16 such writes (two per block, 8 blocks) with weights of
+std 0.02. A LayerNorm output has unit variance, so a 128-input
+linear layer with weight std 0.02 produces outputs of std
+<code>0.02 * sqrt(128) = 0.226</code>; sixteen branches add variance <code>16 * 0.226^2 =
+0.819</code>, std near 0.9. The stream starts noisy.</p>
+<p>AdamW's step size depends on running estimates of the gradient mean and
+variance. Those estimates start at zero, so a full learning rate right after
+initialization takes large noisy steps. Warmup starts at 0.1 x lr and rises
+linearly while estimates fill in; cosine decay then lowers lr from 1e-3 to
+<code>min_lr</code>.</p>
+<h2>The idea</h2>
+<p>Two training changes. Scale the two projections that write into the residual
+stream, <code>attn.out_proj</code> and the second MLP linear, by <code>1 / sqrt(2 * n_layer)</code>
+after initialization. With 8 layers that factor is <code>1 / sqrt(16) = 0.25</code>, so
+their weights start at std 0.005 instead of 0.02 and each residual write starts
+4x smaller. This is the scaled residual initialization of the GPT-2 paper. Set
+the recipe defaults <code>warmup_steps = 150</code> and <code>min_lr = 1e-4</code>, and allow <code>--set
+schedule=wsd</code> for warmup-stable-decay from MiniCPM (Hu et al. 2024).</p>
+<h2>Step by step</h2>
+<ol>
+<li>Initialize every Linear and Embedding weight with std 0.02.</li>
+<li>Multiply <code>block.attn.out_proj.weight</code> and <code>block.mlp.net[2].weight</code> by 0.25
+   in every block (16 matrices, no parameter or shape change). All other
+   weights stay at std 0.02.</li>
+<li>Train with AdamW at lr 1e-3, betas (0.9, 0.95), eps 1e-9, weight decay 0.1
+   and grad clip 1.0, for 2,441 steps.</li>
+<li>Warmup covers <code>min(150, 2441 // 4) = 150</code> steps, linear from 1e-4 to 1e-3.
+   Cosine decays over the remaining 2,291 steps to <code>min_lr = 1e-4</code>.</li>
+<li>WSD uses the same warmup, holds 1e-3 from step 150 to 1,952, then decays
+   to 1e-4 over the last 488 steps.</li>
+</ol>
+<pre tabindex="0"><code>resid_scale = 1 / sqrt(2 * 8)                 # 0.25
+for block in blocks:
+    block.attn.out_proj.weight *= resid_scale # std 0.02 -&gt; 0.005
+    block.mlp.net[2].weight     *= resid_scale
+
+step &lt; 150:  lr linear 1e-4 -&gt; 1e-3
+step &gt;= 150: lr cosine -&gt; 1e-4 over 2,291 steps
+</code></pre>
+<h2>What changed in the code</h2>
+<p><code>smalllm/chapters/ch16_schedule/model.py</code>: Config lines 45-46 set
+<code>warmup_steps = 150</code> and <code>min_lr = 1e-4</code>; lines 125-129 apply <code>resid_scale =
+1 / sqrt(2 * n_layer)</code> to <code>out_proj</code> and <code>mlp.net[2]</code> after <code>_init_weights</code>
+runs. The scheduler is in <code>smalllm/core/train.py</code>, <code>build_scheduler</code> lines
+49-58, and <code>wsd_lambda</code> in <code>smalllm/core/optim.py</code> lines 144-158. Parameter
+count and shapes are identical to chapter 04 (14,564,945).</p>
+<h2>Result</h2>
+<div class="table-scroll" role="region" aria-label="Data table, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Params</td>
+<td>14564945</td>
+</tr>
+<tr>
+<td>Val BPB</td>
+<td>0.8465</td>
+</tr>
+<tr>
+<td>Uniform BPB</td>
+<td>3.837</td>
+</tr>
+<tr>
+<td>Wall time (s)</td>
+<td>558.2</td>
+</tr>
+<tr>
+<td>Train tokens/s</td>
+<td>35822.2</td>
+</tr>
+<tr>
+<td>Device</td>
+<td>Tesla T4</td>
+</tr>
+</tbody>
+</table></div>
+<p>0.8465 is 0.0200 below the 0.8665 baseline with the same 14,564,945
+parameters and about the same wall time (558.2 s against 556.0 s), so the gain
+is the training recipe. The gap is 25 times the 0.0008 std,
+though the row is one seed. The run combines residual scaling and warmup
+100 -&gt; 150, so it cannot separate their contributions. What should change the
+reader's mind: two ablation runs, one per change, splitting the 0.0200. WSD
+has no measured row; the table uses cosine.</p>
+<h2>Run it</h2>
+<pre tabindex="0"><code class="language-sh">colab exec -s smalllm -- python /content/smalllm/scripts/run_chapters.py --chapters ch16_schedule
+</code></pre>
+<p>The recorded row is seed 1 with the default cosine schedule, from
+<code>smalllm.core.train --chapter ch16_schedule --seed 1 --device cuda</code>.</p>
+<h2>What to notice</h2>
+<p><code>min_lr = 1e-4</code> is listed as a default, but TrainConfig already sets it
+and chapter 04 uses it; the real changes are residual scaling and
+<code>warmup_steps</code> 100 -&gt; 150.</p>
+<p><code>build_scheduler</code> clamps warmup: <code>warmup = min(cfg.warmup_steps, max(1,
+total_steps // 4))</code>. With 2,441 steps the cap is 610, so 150 is used. The
+schedule is free in parameters and almost free in time; scaled init is free in
+both.</p>
+<p>WSD pays off only when checkpoints from the stable phase are reused. The
+stable phase ends at step 1,952, so stopping early gets nearly final
+quality; a single final checkpoint costs the same as cosine. Larger runs use
+the same warmup-cosine shape and scaled init.</p>
+<h2>Check yourself</h2>
+<ol>
+<li>Why scale only <code>attn.out_proj</code> and the second MLP linear, not all linears?</li>
+<li>For 32 layers, what are <code>resid_scale</code> and initial weight std?</li>
+<li>In WSD here, at which steps does lr stay at 1e-3, and over how many steps
+   does it decay?</li>
+</ol>
+<p class="answers"><strong>Answers.</strong> 1. Only those two projections write into the residual stream;
+scaling q/k/v or the first MLP layer would shrink internal signals, not the
+contribution to <code>x</code>. 2. <code>1 / sqrt(2 * 32) = 1 / 8 =
+0.125</code>, so the weights start at <code>0.02 * 0.125 = 0.0025</code>. 3. From step 150 to
+step 1,952 (multiplier 1.0), then linearly to 0.1 x lr over the last 488 steps
+(<code>int(2441 * 0.2)</code>), ending near <code>min_lr = 1e-4</code>.</p>
+        </div>
+
+        <nav class="pager" aria-label="Chapter navigation">
+<a class="pager-link prev" href="ch15_modern.html"><span class="dir">Previous</span><span class="ttl">Chapter 15: The modern tiny stack</span></a>
+<a class="pager-link next" href="ch17_optimizer.html"><span class="dir">Next</span><span class="ttl">Chapter 17: The optimizer</span></a>
+</nav>
+      </main>
+      <footer class="site-footer">
+    <p>smallLM 101 is MIT licensed. <a href="../index.html">All chapters</a>. Source, measured JSON, and the figure specs live in the
+    <a href="https://github.com/d1pankarmedhi/smallLM">GitHub repository</a>.</p>
+    <p>Figures use the Diagram Design default light skin. Every number on this page is rendered from the measured results files, never typed by hand.</p>
+  </footer>
+    </div>
+  </div>
+</body>
+</html>
