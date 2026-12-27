@@ -57,7 +57,7 @@ class CausalSelfAttention(nn.Module):
         S = k.shape[2]  # full sequence length (cached + new)
 
         # Compute attention scores
-        # mask shape: (1, 1, T, S) — broadcast over batch and heads
+        # mask shape: (1, 1, T, S), broadcast over batch and heads
         mask = self.tril[:S, :S][-T:, :].unsqueeze(0).unsqueeze(0)
         wei = q @ k.transpose(-2, -1) * self.head_dim**-0.5  # (B, n_head, T, S)
         wei = wei.masked_fill(mask == 0, float("-inf"))

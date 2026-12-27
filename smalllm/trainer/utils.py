@@ -39,6 +39,6 @@ def plot_losses(
     if save_path:
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
         plt.savefig(save_path)
-        print(f"📈 Loss curve saved to {save_path}")
+        print(f"Loss curve saved to {save_path}")
     else:
         plt.show()

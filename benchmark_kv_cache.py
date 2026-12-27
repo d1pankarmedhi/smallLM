@@ -62,7 +62,7 @@ def main():
     device = config.device
 
     print("=" * 60)
-    print("  KV Cache Benchmark — smallLM")
+    print("  KV Cache Benchmark - smallLM")
     print("=" * 60)
     print(f"  Device          : {device}")
     print(f"  Model params    : n_embd={config.n_embd}, n_head={config.n_head}, "
@@ -74,7 +74,7 @@ def main():
     print(f"  Seed            : {args.seed}")
     print("=" * 60)
 
-    # Initialise model (random weights — no checkpoint needed)
+    # Initialise model (random weights, no checkpoint needed)
     model = LanguageModel(config).to(device)
     model.eval()
     total_params = sum(p.numel() for p in model.parameters())
@@ -87,14 +87,14 @@ def main():
     prompt_len = input_ids.shape[1]
 
     # --- Run WITHOUT KV cache ---
-    print("▶ Generating WITHOUT KV cache ...")
+    print("Generating WITHOUT KV cache ...")
     out_no_cache, time_no_cache = benchmark_generate(
         model, input_ids, args.max_new_tokens, args.temperature,
         use_kv_cache=False, seed=args.seed, device=device,
     )
 
     # --- Run WITH KV cache ---
-    print("▶ Generating WITH KV cache ...")
+    print("Generating WITH KV cache ...")
     out_with_cache, time_with_cache = benchmark_generate(
         model, input_ids, args.max_new_tokens, args.temperature,
         use_kv_cache=True, seed=args.seed, device=device,
@@ -109,21 +109,27 @@ def main():
     speedup = time_no_cache / time_with_cache if time_with_cache > 0 else float("inf")
 
     print()
-    print("┌─────────────────────────────────────────────────────────┐")
-    print("│                      RESULTS                           │")
-    print("├──────────────────┬──────────────────┬──────────────────┤")
-    print("│                  │  Without Cache   │   With Cache     │")
-    print("├──────────────────┼──────────────────┼──────────────────┤")
-    print(f"│ Tokens generated │ {args.max_new_tokens:>16} │ {args.max_new_tokens:>16} │")
-    print(f"│ Time (seconds)   │ {time_no_cache:>16.4f} │ {time_with_cache:>16.4f} │")
-    print(f"│ Tokens/sec       │ {tps_no_cache:>16.2f} │ {tps_with_cache:>16.2f} │")
-    print("├──────────────────┴──────────────────┴──────────────────┤")
-    print(f"│ Speedup: {speedup:.2f}x                                      │")
-    print(f"│ Outputs match: {'✓ YES' if tokens_match else '✗ NO':>8}                                │")
-    print("└─────────────────────────────────────────────────────────┘")
+    sep = "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 18 + "+"
+    print("+" + "-" * 56 + "+")
+    print("|" + "RESULTS".center(56) + "|")
+    print(sep)
+    print("|" + "".center(18) + "|" + "Without Cache".center(18) + "|"
+          + "With Cache".center(18) + "|")
+    print(sep)
+    print(f"| {'Tokens generated':<16} | {args.max_new_tokens:>16} |"
+          f" {args.max_new_tokens:>16} |")
+    print(f"| {'Time (seconds)':<16} | {time_no_cache:>16.4f} |"
+          f" {time_with_cache:>16.4f} |")
+    print(f"| {'Tokens/sec':<16} | {tps_no_cache:>16.2f} |"
+          f" {tps_with_cache:>16.2f} |")
+    print(sep)
+    print("|" + f" Speedup: {speedup:.2f}x".ljust(56) + "|")
+    matched = "YES" if tokens_match else "NO"
+    print("|" + f" Outputs match: {matched}".ljust(56) + "|")
+    print("+" + "-" * 56 + "+")
 
     if not tokens_match:
-        print("\n⚠ WARNING: Outputs do NOT match! There may be a bug in the KV cache.")
+        print("\nWARNING: Outputs do NOT match! There may be a bug in the KV cache.")
         print(f"  Without cache shape: {out_no_cache.shape}")
         print(f"  With cache shape   : {out_with_cache.shape}")
         # Find first divergence
@@ -135,7 +141,7 @@ def main():
                       f"cache={out_with_cache[0, i].item()}")
                 break
     else:
-        print("\n✓ Correctness verified: both paths produce identical token sequences.")
+        print("\nCorrectness verified: both paths produce identical token sequences.")
 
     # Show a sample of generated text
     print(f"\n--- Sample output (with cache) ---")

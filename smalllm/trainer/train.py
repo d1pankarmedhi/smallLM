@@ -97,7 +97,7 @@ class Trainer:
                         self.best_val_loss = val_loss
                         torch.save(self.model.state_dict(), self.config.best_model_path)
                         print(
-                            f"🚀 Best model saved at step {step} - val loss: {val_loss:.4f}"
+                            f"Best model saved at step {step} - val loss: {val_loss:.4f}"
                         )
 
                 step += 1
