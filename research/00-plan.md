@@ -50,8 +50,11 @@ Five rules hold across every chapter:
   from the same 6 prompts at two temperatures, written to the chapter page.
 - **System metrics.** Parameters, tokens/sec for generation with and without
   the KV cache, peak memory, wall-clock to train.
-- **Seeds.** One seed while developing (fast loop). Three seeds for the rows
-  that go in the final table (mean and std).
+- **Seeds.** One seed per chapter row while the ladder is being built, three
+  seeds where a delta lands inside the noise band (the ch04 baseline measured
+  0.8665 +- 0.0008 BPB over 3 seeds, so a delta under ~0.002 needs a re-run)
+  and for the chapter 15 combined stack. Measured T4 cost: about 9 minutes
+  per 20M-token run.
 - **Fairness.** The same token budget for all architecture and optimizer
   chapters, roughly 20M tokens per run, which is minutes on a T4. Chapter
   budget is a config field, so a reader on CPU can shrink it.
