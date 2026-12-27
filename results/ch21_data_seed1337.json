@@ -1,0 +1,99 @@
+{
+  "chapter": "ch21_data",
+  "seed": 1337,
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "max_train_tokens": 500000,
+    "val_tokens": 50000,
+    "fractions": [
+      0.1,
+      0.25,
+      0.5,
+      1.0
+    ],
+    "dup_repeats": [
+      2,
+      4
+    ],
+    "alpha": 1.0
+  },
+  "device": "cpu",
+  "timestamp": "2026-12-27 16:29:03",
+  "params": 0,
+  "steps": 0,
+  "tokens_seen": 0,
+  "n_train_tokens": 5256022,
+  "n_val_tokens": 276632,
+  "vocab_size": 50257,
+  "bytes_per_token": 4.0701,
+  "rows": [
+    {
+      "fraction": 0.1,
+      "repeats": 1,
+      "effective_epochs": 0.1,
+      "train_tokens": 50000,
+      "unigram_nats": 6.53057,
+      "unigram_bpb": 2.3148,
+      "bigram_nats": 5.08895,
+      "bigram_bpb": 1.8038
+    },
+    {
+      "fraction": 0.25,
+      "repeats": 1,
+      "effective_epochs": 0.25,
+      "train_tokens": 125000,
+      "unigram_nats": 6.20292,
+      "unigram_bpb": 2.1987,
+      "bigram_nats": 4.64066,
+      "bigram_bpb": 1.6449
+    },
+    {
+      "fraction": 0.5,
+      "repeats": 1,
+      "effective_epochs": 0.5,
+      "train_tokens": 250000,
+      "unigram_nats": 6.05466,
+      "unigram_bpb": 2.1461,
+      "bigram_nats": 4.35937,
+      "bigram_bpb": 1.5452
+    },
+    {
+      "fraction": 1.0,
+      "repeats": 1,
+      "effective_epochs": 1.0,
+      "train_tokens": 500000,
+      "unigram_nats": 5.97538,
+      "unigram_bpb": 2.118,
+      "bigram_nats": 4.17059,
+      "bigram_bpb": 1.4783
+    },
+    {
+      "fraction": 1.0,
+      "repeats": 2,
+      "effective_epochs": 2.0,
+      "train_tokens": 1000000,
+      "unigram_nats": 5.93939,
+      "unigram_bpb": 2.1053,
+      "bigram_nats": 4.2349,
+      "bigram_bpb": 1.5011
+    },
+    {
+      "fraction": 1.0,
+      "repeats": 4,
+      "effective_epochs": 4.0,
+      "train_tokens": 2000000,
+      "unigram_nats": 5.92352,
+      "unigram_bpb": 2.0996,
+      "bigram_nats": 4.30278,
+      "bigram_bpb": 1.5252
+    }
+  ],
+  "final": {
+    "bigram_bpb_100pct": 1.4783,
+    "bigram_bpb_100pct_dup2": 1.5011,
+    "bigram_bpb_100pct_dup4": 1.5252,
+    "unigram_bpb_100pct": 2.118
+  },
+  "samples": []
+}

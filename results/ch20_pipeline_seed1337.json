@@ -1,0 +1,74 @@
+{
+  "chapter": "ch20_pipeline",
+  "seed": 1337,
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "context": 256,
+    "stride": 1,
+    "slice_tokens": 200000,
+    "batch_size": 32,
+    "max_loader_items": 2048,
+    "workers": [
+      0,
+      2,
+      4
+    ],
+    "memory_method": "process rss delta"
+  },
+  "device": "cpu",
+  "timestamp": "2026-12-27 16:28:56",
+  "params": 0,
+  "steps": 0,
+  "tokens_seen": 0,
+  "n_train_tokens": 5256022,
+  "n_val_tokens": 276632,
+  "vocab_size": 50257,
+  "slice_tokens_used": 200000,
+  "windows": 199744,
+  "old_approach": {
+    "setup_s": 10.78,
+    "memory_mb": 1068.2,
+    "windows": 199744
+  },
+  "batcher": {
+    "setup_s": 0.0,
+    "memory_mb": 0.3,
+    "batches": 6242,
+    "feed_seconds": 0.796,
+    "batches_per_s": 7844.1,
+    "tokens_per_s": 64258489.3
+  },
+  "dataloader": {
+    "items": 2048,
+    "batch_size": 32,
+    "rows": [
+      {
+        "num_workers": 0,
+        "batches": 64,
+        "seconds": 0.026,
+        "batches_per_s": 2506.4
+      },
+      {
+        "num_workers": 2,
+        "batches": 64,
+        "seconds": 2.959,
+        "batches_per_s": 21.6
+      },
+      {
+        "num_workers": 4,
+        "batches": 64,
+        "seconds": 3.964,
+        "batches_per_s": 16.1
+      }
+    ]
+  },
+  "final": {
+    "old_setup_s": 10.78,
+    "batcher_setup_s": 0.0,
+    "batcher_batches_per_s": 7844.1,
+    "loader_batches_per_s_workers0": 2506.4,
+    "loader_batches_per_s_best": 2506.4
+  },
+  "samples": []
+}

@@ -23,6 +23,9 @@
 | 17b | Muon optimizer for hidden matrices (AdamW for embedding/head) | 14,564,945 | 0.7679 | 1 | 30,618 | 653s | Tesla T4 |
 | 18 | Fused qkv, fused AdamW, activation checkpointing, opt-in compile | 14,564,945 | 0.8659 | 1 | 36,726 | 544s | Tesla T4 |
 | 19 | Gradient accumulation: effective batch 64 on the same token budget | 14,564,945 | 1.0596 | 1 | 36,737 | 544s | Tesla T4 |
+| 20 | Input pipeline: materialized windows vs on-the-fly Batcher, DataLoader workers | - | not measured yet | 1 | - | - | cpu |
+| 21 | Data size and duplication: 10/25/50/100% and 2x/4x copies with counting models | - | not measured yet | 1 | - | - | cpu |
+| 22 | Dropout and weight decay sweep via config overrides | | not measured yet | | | | |
 | 23 | KV cache: prefill once, decode one token at a time | | not measured yet | | | | |
 | 24 | Static preallocated cache, no per-step torch.cat | | not measured yet | | | | |
 | 25 | Output head on the last position only | | not measured yet | | | | |
