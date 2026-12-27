@@ -276,20 +276,6 @@ score a different relation; the projection width stays 128.</p>
 attention mix followed directly by a linear head. Chapter 04 adds two
 residual sublayers per block, LayerNorm, and 8 stacked blocks; attention
 alone is not the whole architecture.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why is the dot product divided by <code>sqrt(128)</code>, and what happens without
-   it?</li>
-<li>For <code>B = 2</code>, <code>T = 8</code>, what are the shapes of q, the score matrix, and the
-   weights?</li>
-<li>Why can position 5 attend to positions 0 through 5 but not positions 6
-   and 7?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> The scale keeps scores from growing with dimension; otherwise
-softmax moves toward one-hot values and gradients shrink. For d = 128 the
-scale is <code>sqrt(128)</code>. q has shape <code>(2, 8, 128)</code>; scores and weights have
-shape <code>(2, 8, 8)</code>. The causal mask sets entries j &gt; i to <code>-inf</code>, so row 5
-weights only positions 0 through 5 and row 0 only position 0.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

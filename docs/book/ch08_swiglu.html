@@ -281,19 +281,6 @@ activation and matrix count change. LLaMA uses the same gated MLP, and it is
 one of the changes stacked in chapter 15.</p>
 <p>The gate is not a binary switch. SiLU is smooth and gate values are
 continuous, so the model learns graded multipliers.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why does SwiGLU need three weight matrices where the ReLU MLP needs two?</li>
-<li>At <code>n_embd = 128</code>, what hidden width would you use for SwiGLU, and why not
-   512?</li>
-<li>Suppose a gate unit outputs -2.0 and its paired up unit outputs 3.0. What
-   is the product after the gate activation?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> One branch multiplies the other instead of passing through a
-fixed nonlinearity, so gate, up and down each need weights.
-<code>h = round_up_8(8 * 128 / 3) = 344</code>, keeping <code>3 * 128 * h</code> near the 131,072
-weights of the 4x ReLU MLP; 512 would inflate the parameters.
-<code>silu(-2) = -2 * sigmoid(-2) = -2 * 0.119 = -0.238</code>, times 3.0 gives -0.715.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

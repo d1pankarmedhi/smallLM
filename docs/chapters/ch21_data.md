@@ -114,19 +114,3 @@ In larger models, repeating data is normal when new text runs out; this is a
 miniature warning that repeat counts raise confidence in seen pairs without
 adding contexts. The docstring notes the transformer version: truncate the
 corpus, make 2x and 4x copies, and run the shared harness once per file.
-
-## Check yourself
-
-1. Why is the last row's effective epochs 4.00?
-2. With `count(prev) = 100`, `count(prev, next) = 0`, `p_unigram(next) = 0.01`
-   and alpha = 1.0, what probability does the bigram give?
-3. Why did 4x duplication hurt the bigram more than 2x?
-
-**Answers.**
-
-1. It uses fraction 1.00 of the 500000-token pool and repeats 4 times:
-   1 * 4 = 4.00 epochs over the same tokens.
-2. `(0 + 1.0 * 0.01) / (100 + 1.0) = 0.01 / 101`, about 0.000099.
-3. Each repeat scales pair counts while alpha stays 1.0, so the conditional
-   leans more on observed pairs and less on backoff; unseen held-out pairs
-   suffer more.

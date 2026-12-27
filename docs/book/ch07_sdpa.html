@@ -277,19 +277,6 @@ the fused call rejects nonzero dropout there.</p>
 dtype and enough work per tile, and at small T overhead can outweigh saved
 memory. The measured 1.76x is for a Tesla T4 at batch 16, context 512, half
 precision.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why can a fused kernel be faster while computing the same formula?</li>
-<li>A score row is <code>[0.0, 0.0, -inf]</code> before softmax. What are the attention
-   weights after softmax?</li>
-<li>At batch 32, 8 heads and context 512, how many elements does one layer's
-   score matrix hold?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> It avoids writing the (B, heads, T, T) matrix to memory, so
-arithmetic becomes the limit instead of memory bandwidth. Each visible key
-has <code>exp(0) = 1</code>, so the weights are 0.5, 0.5, 0. At batch 32 that is
-67,108,864 elements, 128 MiB in half precision, against 33,554,432 at batch
-16.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

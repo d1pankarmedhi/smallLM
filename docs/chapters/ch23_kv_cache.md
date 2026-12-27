@@ -111,21 +111,3 @@ Even with 53.7x fewer token positions (107 against 5750), speedup is 1.8x: on
 CPU, batch 1, two layers and width 64, Python overhead and small matmuls
 dominate. At `cache_pos == context_size`, the window roll re-prefills 512
 tokens.
-
-## Check yourself
-
-1. Why can a cached decode step run on one token?
-2. A 20-token prompt generates 10 tokens, context 512. How many positions do
-   the naive and cached paths process?
-3. For T = 1 and S = 300 cached keys, what is the score shape and which mask
-   rows are used?
-
-**Answers.**
-
-1. Earlier hidden states and their keys and values depend only on tokens up
-   to their position; the new token cannot change them, so only its q, k and v
-   are new.
-2. Naive windows have lengths 20..29, summing to 245 positions; cached runs
-   one prefill of 20 plus 9 decodes, 29.
-3. Scores are (8, 1, 300); the mask is the last row of the 300 x 300 lower
-   triangle, all True, so query 299 sees keys 0..299.

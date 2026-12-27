@@ -286,19 +286,6 @@ multiplier.</p>
 query heads sharing one KV head is a real constraint. A middle setting such as
 <code>n_kv_head = 4</code> is the usual place to look for a better point; this chapter
 tests only 2.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>With <code>n_head = 8</code> and <code>n_kv_head = 2</code>, how many query heads share one
-   key/value head?</li>
-<li>How much smaller is the KV cache per token per layer than chapter 04's, in
-   numbers of cached values?</li>
-<li>After <code>repeat_interleave</code>, what is the shape of k if x has shape
-   (16, 512, 128)?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> <code>8 / 2 = 4</code> query heads per KV head. Chapter 04 caches 128 K and
-128 V values per layer per token; this model caches 32 of each, 64 against
-256, a factor of 4. k has shape (16, 8, 512, 16): batch 16, 8 heads after the
-repeat, 512 tokens, head_dim 16.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

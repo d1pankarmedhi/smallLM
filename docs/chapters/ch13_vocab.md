@@ -104,18 +104,3 @@ Parameter count is the real win: 3.9x smaller at almost identical BPB and
 1.5x faster. The 50,257 table dominates only because `n_embd = 128` and
 `n_layer = 8` are small; as width grows, the tables grow linearly while
 attention and MLP costs grow with `n_embd^2`.
-
-## Check yourself
-
-1. Why can't you compare the 0.8636 to 0.8665 using cross entropy per token?
-2. With `vocab_size = 4096`, `n_embd = 128`, and an untied head with bias, how
-   many parameters do the two vocabulary tables hold?
-3. Where do the 2,441 training steps come from?
-
-**Answers.** 1. The tokenizers split text into different units: 4.113 bytes
-per token for the 8k table and 4.0701 for GPT-2, with different uniform
-guesses. BPB converts both losses to bits per byte. 2. The embedding holds
-4,096 x 128 = 524,288 parameters and the head 524,288 + 4,096 = 528,384, for
-1,052,672 total. 3. 20,000,000 tokens divided by 16 x 512 = 8,192 tokens per
-step gives 2,441 steps, matching `budget_tokens // tokens_per_step` in
-`smalllm/core/train.py`.

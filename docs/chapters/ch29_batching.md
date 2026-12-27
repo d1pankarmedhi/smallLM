@@ -114,16 +114,3 @@ The loop has no KV cache and no padding. Every step recomputes the full window
 for every row, and rows need the same prompt length.
 Pairing batching with the chapter 23 cache is where serving gets most of its
 tokens per second.
-
-## Check yourself
-
-1. Why does batching raise throughput but not necessarily lower the latency
-   of one sequence?
-2. With B=8 and `eos_id` set, rows 1 and 4 emit the end token at step 10.
-   When does the loop stop, and what happens to rows 1 and 4 until then?
-
-**Answers.** A batched step reads weights once for B rows, so tokens per
-second rise; each row still waits a full pass per step, so its latency is not
-reduced. The loop runs until all 8 rows finish or `max_new_tokens` is
-reached; rows 1 and 4 get `eos_id` appended each later step while flagged
-finished.

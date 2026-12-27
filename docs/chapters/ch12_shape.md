@@ -105,16 +105,3 @@ table isolates its effect. Two config values, `n_embd` and `n_layer`, move
 while the logic and training pipeline stay fixed. The result is one seed on
 one corpus (TinyStories); "depth always beats width" would need a sweep of
 shapes and scales.
-
-## Check yourself
-
-1. At width 96, what is `head_dim`, and how does the MLP hidden width compare
-   to chapter 04's?
-2. How many steps does the 20M token run take at `batch_size = 8` with context
-   512? Compare with batch 16.
-3. Why did the chapter use `--set batch_size=8`?
-
-**Answers.** `head_dim = 96 / 8 = 12`, and the MLP hidden width is
-`4 * 96 = 384` against 512 in chapter 04. One step covers `8 * 512 = 4096`
-tokens, so 20M / 4096 gives about 4,882 steps; at batch 16 a step covers 8,192
-tokens, about 2,441. The model ran out of memory at batch 16 on a T4.

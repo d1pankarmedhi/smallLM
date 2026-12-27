@@ -254,20 +254,6 @@ easier only because its alphabet is smaller.</p>
 1.5x faster. The 50,257 table dominates only because <code>n_embd = 128</code> and
 <code>n_layer = 8</code> are small; as width grows, the tables grow linearly while
 attention and MLP costs grow with <code>n_embd^2</code>.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why can't you compare the 0.8636 to 0.8665 using cross entropy per token?</li>
-<li>With <code>vocab_size = 4096</code>, <code>n_embd = 128</code>, and an untied head with bias, how
-   many parameters do the two vocabulary tables hold?</li>
-<li>Where do the 2,441 training steps come from?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> 1. The tokenizers split text into different units: 4.113 bytes
-per token for the 8k table and 4.0701 for GPT-2, with different uniform
-guesses. BPB converts both losses to bits per byte. 2. The embedding holds
-4,096 x 128 = 524,288 parameters and the head 524,288 + 4,096 = 528,384, for
-1,052,672 total. 3. 20,000,000 tokens divided by 16 x 512 = 8,192 tokens per
-step gives 2,441 steps, matching <code>budget_tokens // tokens_per_step</code> in
-<code>smalllm/core/train.py</code>.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

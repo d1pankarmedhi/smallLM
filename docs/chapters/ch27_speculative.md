@@ -111,17 +111,3 @@ window has room, and the guarantee is greedy only: above temperature 0
 The lookup is free and works best on repetitive text; the random-weight
 benchmark repeats enough to beat the naive loop, not a guarantee for natural
 text.
-
-## Check yourself
-
-1. Why is the output identical to greedy decoding even though the draft is
-   often wrong?
-2. A 5-token draft matches for 3 tokens and mismatches at the fourth. How
-   many tokens does the pass add?
-3. What happens when the window is full, and when temperature is above 0?
-
-**Answers.** At each drafted position the logits come from the real prefix,
-so keeping matches and substituting the argmax at the first mismatch yields
-exactly the greedy tokens. The pass adds 4 tokens: 3 matches plus the argmax
-at the mismatch; the fifth draft token is dropped. With no room the loop
-advances one token per pass; above temperature 0 `generate` samples plainly.

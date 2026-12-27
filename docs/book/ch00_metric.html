@@ -274,19 +274,6 @@ so both fit one scale.</p>
 single ids. That changes the divisor converting per-token loss to per-byte
 loss, not the BPB comparison itself. The validation slice is contiguous, so
 it tests the tail of the corpus.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why report bits per byte instead of loss per token?</li>
-<li>A model assigns probability <code>1 / 50,257</code> to each token on text with 4.0701
-   bytes per token. What is its BPB?</li>
-<li>What does the unigram model do that the uniform model does not?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> BPB converts per-token loss into a per-byte unit, so models with
-different tokenizers can be compared on the same held-out text. The uniform
-model's BPB is <code>(ln 50257 / ln 2) / 4.0701 = 3.837</code>, the value printed by the
-script. The unigram model reads token frequencies from the training split and
-gives common tokens higher probability; Laplace smoothing keeps rare or
-unseen tokens above zero.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

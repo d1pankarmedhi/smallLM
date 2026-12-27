@@ -272,19 +272,6 @@ of cost.</p>
 <p>Padding is not masked. Positions near the start of a sequence see 63 pad
 tokens, using id 50256, also the GPT-2 end-of-text token. The model has to
 learn that pads carry no history. Chapter 03 needs no padding.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why does the model need <code>C - 1 = 63</code> left-pad tokens?</li>
-<li>For <code>B = 2</code>, <code>T = 8</code>, what are the shapes after <code>unfold</code> and after <code>fc1</code>?</li>
-<li>Why does swapping two tokens in the window change more than the same two
-   vectors swapped in an unordered set?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> Each of the <code>T</code> positions needs a full 64-token window, and
-padding supplies the missing history at the start, so the padded length is
-<code>T + 63</code>. <code>unfold</code> gives <code>(2, 8, 64, 64)</code>; flattening gives <code>(16, 4096)</code> and
-<code>fc1</code> gives <code>(16, 208)</code>. The flattened vector carries each token in a fixed
-slot, and <code>fc1</code> has separate input weights for each slot, so position matters
-to the MLP.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

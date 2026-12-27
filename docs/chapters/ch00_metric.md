@@ -101,17 +101,3 @@ The 4.0701 bytes per token is high because BPE merges common words into
 single ids. That changes the divisor converting per-token loss to per-byte
 loss, not the BPB comparison itself. The validation slice is contiguous, so
 it tests the tail of the corpus.
-
-## Check yourself
-
-1. Why report bits per byte instead of loss per token?
-2. A model assigns probability `1 / 50,257` to each token on text with 4.0701
-   bytes per token. What is its BPB?
-3. What does the unigram model do that the uniform model does not?
-
-**Answers.** BPB converts per-token loss into a per-byte unit, so models with
-different tokenizers can be compared on the same held-out text. The uniform
-model's BPB is `(ln 50257 / ln 2) / 4.0701 = 3.837`, the value printed by the
-script. The unigram model reads token frequencies from the training split and
-gives common tokens higher probability; Laplace smoothing keeps rare or
-unseen tokens above zero.

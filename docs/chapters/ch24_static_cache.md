@@ -116,20 +116,3 @@ entries add nothing. Without it, unused zero slots shift every output.
 The buffer is `context_size` slots regardless of generated tokens: the
 benchmark uses 107 of 128. The docstring notes fixed shapes are what CUDA graph
 capture needs later; this chapter captures none.
-
-## Check yourself
-
-1. Why can unused buffer slots be ignored safely?
-2. With `length = 100` and T = 1 in a 512-slot buffer, which mask entries are
-   True?
-3. What changes from chapter 23, and what stays identical?
-
-**Answers.**
-
-1. They are masked to -inf before softmax, so their probability is zero and
-   their value entries add nothing.
-2. The row is True for columns 0..99 and False for 100..511: the last used row
-   of the lower triangle on the first 100 slots.
-3. Storage changes to fixed per-layer buffers shaped (B, n_head,
-   context_size, head_dim), written in place, with a valid-slot mask; weights,
-   parameter count, prefill/decode order, window roll and tokens stay the same.

@@ -107,19 +107,3 @@ The end check asks whether every row sampled `eos_id` in the same step. For a
 single row that is ordinary stopping; for a batch it does not track rows
 finished earlier, which chapter 29 adds. The loop re-runs the full window
 every step, without a KV cache.
-
-## Check yourself
-
-1. What is the difference between a logit and a probability, and which step
-   converts one to the other?
-2. Before temperature, the top two logits are 2.0 and 1.0. Roughly how do
-   their probabilities change when temperature goes from 1.0 to 0.5?
-3. Is top-p applied before or after top-k, and what happens to top-p when
-   temperature is 0.0?
-
-**Answers.** A logit is an unnormalized score; softmax exponentiates each and
-divides by the sum. For `[2.0, 1.0, 0.0]`, the top two probabilities
-go from 0.6652 and 0.2447 at temperature 1.0 to 0.8668 and 0.1173 at 0.5, so
-the gap widens. Top-p is applied after top-k and after temperature scaling;
-at temperature 0.0 `generate` takes argmax and skips `filter_logits`, so top-p
-is ignored.

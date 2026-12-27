@@ -114,17 +114,3 @@ The gain depends on shape and hardware: a fused kernel needs a supported
 dtype and enough work per tile, and at small T overhead can outweigh saved
 memory. The measured 1.76x is for a Tesla T4 at batch 16, context 512, half
 precision.
-
-## Check yourself
-
-1. Why can a fused kernel be faster while computing the same formula?
-2. A score row is `[0.0, 0.0, -inf]` before softmax. What are the attention
-   weights after softmax?
-3. At batch 32, 8 heads and context 512, how many elements does one layer's
-   score matrix hold?
-
-**Answers.** It avoids writing the (B, heads, T, T) matrix to memory, so
-arithmetic becomes the limit instead of memory bandwidth. Each visible key
-has `exp(0) = 1`, so the weights are 0.5, 0.5, 0. At batch 32 that is
-67,108,864 elements, 128 MiB in half precision, against 33,554,432 at batch
-16.

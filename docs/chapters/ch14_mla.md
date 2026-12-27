@@ -100,18 +100,3 @@ so the rank limit is 64. Full MLA adds decoupled RoPE and per-head ranks to
 recover quality.
 
 Keeping the learned absolute position embeddings isolates the cache change.
-
-## Check yourself
-
-1. Why is the per-token cache 4x smaller than chapter 04's?
-2. With `kv_latent = 32` and `n_embd = 128`, what is the cache ratio and
-   parameter count?
-3. Does the measured training run show the cache memory saving? Explain.
-
-**Answers.** 1. The cache stores `c_kv`, 64 numbers per token per layer,
-instead of keys and values, 2 x 128 = 256 numbers; 256 / 64 = 4. 2. 32 against
-256 is 8x smaller. The three projections hold 12,288 weights per layer (3 x 32
-x 128) against 32,768, saving 163,840 over 8 layers, for 14,401,105 parameters.
-3. No. The harness computes attention on all T positions and keeps no cache
-between steps, so peak memory is nearly the same (6,981.7 MB against
-6,987.6 MB).

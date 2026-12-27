@@ -284,18 +284,6 @@ static; production systems compact finished rows.</p>
 for every row, and rows need the same prompt length.
 Pairing batching with the chapter 23 cache is where serving gets most of its
 tokens per second.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why does batching raise throughput but not necessarily lower the latency
-   of one sequence?</li>
-<li>With B=8 and <code>eos_id</code> set, rows 1 and 4 emit the end token at step 10.
-   When does the loop stop, and what happens to rows 1 and 4 until then?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> A batched step reads weights once for B rows, so tokens per
-second rise; each row still waits a full pass per step, so its latency is not
-reduced. The loop runs until all 8 rows finish or <code>max_new_tokens</code> is
-reached; rows 1 and 4 get <code>eos_id</code> appended each later step while flagged
-finished.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

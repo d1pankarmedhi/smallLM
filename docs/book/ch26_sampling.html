@@ -285,21 +285,6 @@ does change greedy output. For negative logits, multiplying by a penalty above
 single row that is ordinary stopping; for a batch it does not track rows
 finished earlier, which chapter 29 adds. The loop re-runs the full window
 every step, without a KV cache.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>What is the difference between a logit and a probability, and which step
-   converts one to the other?</li>
-<li>Before temperature, the top two logits are 2.0 and 1.0. Roughly how do
-   their probabilities change when temperature goes from 1.0 to 0.5?</li>
-<li>Is top-p applied before or after top-k, and what happens to top-p when
-   temperature is 0.0?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> A logit is an unnormalized score; softmax exponentiates each and
-divides by the sum. For <code>[2.0, 1.0, 0.0]</code>, the top two probabilities
-go from 0.6652 and 0.2447 at temperature 1.0 to 0.8668 and 0.1173 at 0.5, so
-the gap widens. Top-p is applied after top-k and after temperature scaling;
-at temperature 0.0 <code>generate</code> takes argmax and skips <code>filter_logits</code>, so top-p
-is ignored.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

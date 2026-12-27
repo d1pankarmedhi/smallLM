@@ -101,20 +101,3 @@ Chapter 19 is the scale warning: changing optimizer step count moved BPB from
 0.8665 to 1.0596, a gap of 0.1931, more than 200 times the 0.0008 seed noise.
 So a one-seed regularizer difference under 0.002 needs more seeds before it
 counts.
-
-## Check yourself
-
-1. Where in the forward pass does dropout act?
-2. If lr is 0.001 and weight_decay is 0.1, what fraction of each weight does
-   one AdamW step remove through decay?
-3. Why is 0.0 dropout and 0.0 weight decay not automatically better?
-
-**Answers.**
-
-1. On attention weights after softmax, on the attention projection output, and
-   at the end of the MLP; all three are off at evaluation.
-2. `lr * weight_decay = 0.001 * 0.1 = 0.0001`, or 0.01% per step, before the
-   Adam update and given that step's learning rate.
-3. Removing regularizers removes the brake on memorization. Whether that helps
-   depends on overfitting at 3.8 epochs, which is why this is a sweep, not a
-   claim.

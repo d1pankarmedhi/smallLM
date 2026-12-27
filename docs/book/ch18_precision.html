@@ -278,23 +278,6 @@ memory; evaluation has gradients off, so line 142 never triggers there.</p>
 the fused qkv plus <code>fused_adamw</code>. <code>torch.compile</code> stays opt-in because the
 docstring says it runs with <code>--set compile=True</code> on Linux/CUDA and may need
 Triton on Windows. Larger models use the same mixed precision and checkpointing.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why can one (128, 384) linear layer replace three (128, 128) layers?</li>
-<li>What changes when <code>checkpoint_blocks=True</code>, and what does not?</li>
-<li>Under autocast, which tensors are float16 and which stay float32, and why?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong></p>
-<ol>
-<li>Stacking the three matrices along the output dimension gives one (128, 384)
-   weight matrix; one matmul and a split give the same q, k, v from the same
-   49152 weights.</li>
-<li>Activation memory drops and compute rises because each block is recomputed
-   in backward; parameters, gradients and predictions are unchanged up to
-   rounding, and evaluation skips it.</li>
-<li>Matmuls run in float16; parameters, gradients and optimizer state stay
-   float32 for range and precision, with <code>GradScaler</code> scaling the loss.</li>
-</ol>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

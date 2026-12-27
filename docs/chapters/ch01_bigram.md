@@ -105,18 +105,3 @@ The limit is the one-token history. A bigram can learn common word pairs, but
 it cannot use the subject from ten tokens back. Chapter 02 widens the window
 to 64 tokens with an MLP, chapter 03 makes the window content-based with
 attention, and chapter 04 reaches 0.8665.
-
-## Check yourself
-
-1. Why does an unsmoothed bigram table fail on held-out text?
-2. What does the model return for a previous token that never appeared in
-   training?
-3. Why does the bigram score 1.3245 while the uniform model scores 3.837?
-
-**Answers.** An unseen pair has count zero, which gives probability zero and
-infinite negative log likelihood; one such pair ruins the whole average. An
-unseen previous token has no row, so `log_prob` returns
-`log(p_unigram(next))`, the Laplace-smoothed unigram probability. The bigram
-learns from the counts of adjacent pairs in training, while the uniform model
-uses the same probability for all 50,257 tokens; the bigram's 1.3245 BPB
-reflects that data.

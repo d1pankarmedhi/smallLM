@@ -110,17 +110,3 @@ one of the changes stacked in chapter 15.
 
 The gate is not a binary switch. SiLU is smooth and gate values are
 continuous, so the model learns graded multipliers.
-
-## Check yourself
-
-1. Why does SwiGLU need three weight matrices where the ReLU MLP needs two?
-2. At `n_embd = 128`, what hidden width would you use for SwiGLU, and why not
-   512?
-3. Suppose a gate unit outputs -2.0 and its paired up unit outputs 3.0. What
-   is the product after the gate activation?
-
-**Answers.** One branch multiplies the other instead of passing through a
-fixed nonlinearity, so gate, up and down each need weights.
-`h = round_up_8(8 * 128 / 3) = 344`, keeping `3 * 128 * h` near the 131,072
-weights of the 4x ReLU MLP; 512 would inflate the parameters.
-`silu(-2) = -2 * sigmoid(-2) = -2 * 0.119 = -0.238`, times 3.0 gives -0.715.

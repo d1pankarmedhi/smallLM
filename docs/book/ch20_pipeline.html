@@ -304,23 +304,6 @@ repeat across batches, while a shuffled <code>DataLoader</code> visits each of t
 windows once per epoch. The timing compares feeding mechanics, not identical
 sampling. <code>Batcher</code> uses its own <code>torch.Generator</code> seeded with the run seed, so
 the harness is reproducible.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>A 500000-token slice has context 256 and stride 1. How many windows exist,
-   and how many bytes is one <code>x</code> batch with batch size 32 in <code>torch.long</code>?</li>
-<li>Why does the Batcher row show only 0.3 MB?</li>
-<li>Why were 2 and 4 DataLoader workers slower than 0?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong></p>
-<ol>
-<li>500000 - 256 = 499744 windows; 32 * 256 = 8192 ids at 8 bytes each gives
-   65536 bytes, or 64 KB.</li>
-<li>The 200000-token tensor is already in memory; only the Batcher and its
-   offsets are added, while the old approach added 399488 tensors and 1068.2
-   MB.</li>
-<li>The per-item work is an in-memory lookup, so workers add spawn time
-   (re-importing torch) and queue copying with no CPU work to overlap.</li>
-</ol>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

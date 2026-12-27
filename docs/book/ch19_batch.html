@@ -277,23 +277,6 @@ learning rate. Batch size and learning rate are also coupled: a 4x larger
 batch normally needs a larger learning rate or more steps. This chapter holds
 lr at 0.001 to measure that mismatch, and the gap is more than 200 times the
 seed noise.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>With <code>batch_size = 8</code>, <code>context_size = 512</code> and <code>grad_accum = 16</code>, what is
-   the effective batch in rows and tokens per step, and how many steps does
-   20000000 tokens give?</li>
-<li>Why does the harness divide the loss by <code>grad_accum</code> before backward?</li>
-<li>Why did wall time stay near the baseline while held-out BPB got worse?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong></p>
-<ol>
-<li>128 rows, or 128 * 512 = 65536 tokens per step; <code>20000000 // 65536 = 305</code>
-   steps.</li>
-<li>So accumulated gradients are the mean over micro-batches, matching a real
-   batch of 64; the sum would inflate every update 4x.</li>
-<li>Same 20000000 tokens through the same model costs the same compute; 4x
-   fewer updates at the same learning rate means less progress.</li>
-</ol>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

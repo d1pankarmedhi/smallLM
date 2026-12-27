@@ -289,20 +289,6 @@ subspace, scaled by <code>1 / sqrt(16)</code>, not <code>1 / sqrt(128)</code>.</
 <p>Token embedding plus output head is 6,432,896 + 6,483,153 = 12,916,049 of
 14,564,945; the 8 blocks hold 1,583,104. This imbalance is why chapter 05's
 weight tying moves the count so far.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why does the block add <code>attn(ln1(x))</code> to <code>x</code> instead of replacing <code>x</code>?</li>
-<li>For <code>B = 16</code>, <code>T = 512</code>, <code>n_head = 8</code>, what are the q and score shapes,
-   and what scale is applied?</li>
-<li>How many parameters are in token embedding plus output head, and what
-   does chapter 05 change?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> The residual add keeps a direct path through the stack and lets
-each sublayer learn a correction; <code>ln1</code> normalizes only its input, so depth
-is trainable. q has shape <code>(16, 8, 512, 16)</code>, scores <code>(16, 8, 512, 512)</code>, and
-scores are scaled by <code>1 / sqrt(16)</code>. Token embedding plus head is 6,432,896 +
-6,483,153 = 12,916,049; chapter 05 drops the head bias and ties head weight
-to embedding, removing 6,483,153.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

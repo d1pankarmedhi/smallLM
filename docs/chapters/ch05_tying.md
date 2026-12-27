@@ -98,16 +98,3 @@ does not isolate rare-token effects.
 The saving is in the vocabulary, not the blocks: blocks cost 197,888 each,
 while the head and its bias cost 6,483,153. The bias is removed so nothing
 per-token remains outside the shared matrix.
-
-## Check yourself
-
-1. Why is the output-head bias removed along with tying the weights?
-2. How many parameters does tying remove, and what are the two terms?
-3. After tying, do the input and output vectors for a token ever differ?
-
-**Answers.** A separate bias would add 50,257 per-token parameters not shared
-with the embedding, so the head uses `bias=False`; only the weight matrix is
-tied. Tying removes 6,432,896 head weights and 50,257 biases, a total of
-6,483,153, leaving 8,081,792. One token has one shared vector, but the two
-uses differ: lookup adds it to the stream, while output scoring dots it with
-the final hidden state, and gradients from both accumulate in that vector.

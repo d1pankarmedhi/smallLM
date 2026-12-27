@@ -111,16 +111,3 @@ orthogonalized update with stronger decay.
 The cost is compute, not memory: peak memory is 6,982.3 MB against 6,987.6 MB.
 `muon_lr = 0.02` is 20x the AdamW lr because orthogonalizing removes gradient
 magnitude. Muon and the modern stack have no combined row.
-
-## Check yourself
-
-1. Why does Muon not update the embedding table or a LayerNorm gain?
-2. For MLP weights `(512, 128)` and `(128, 512)`, what scale factor does Muon
-   use?
-3. Muon takes 653.1 s against 556.0 s at the same parameters and tokens. Why?
-
-**Answers.** 1. A 1-D gain has no singular values, and an embedding table is a
-sparse lookup rather than a dense activation map, so both stay on AdamW. 2. For `(512, 128)`, `rows / cols = 4`, so
-`sqrt(max(1, 4)) = 2`; for `(128, 512)`, `rows / cols = 0.25`, so
-`sqrt(max(1, 0.25)) = 1`. 3. The parameter count is the same; the extra time is
-the 5 Newton-Schulz iterations on 48 hidden matrices each step.

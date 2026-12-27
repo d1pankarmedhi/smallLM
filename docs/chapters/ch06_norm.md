@@ -102,16 +102,3 @@ Normalization keeps the residual stream at a predictable scale before each
 sublayer. RMSNorm keeps that job and drops the centering step. That a model
 without centering still trains and scores close to the LayerNorm baseline is
 the point of the chapter.
-
-## Check yourself
-
-1. Which two operations does RMSNorm remove from LayerNorm?
-2. How does the parameter count change from chapter 04, and why 2,176?
-3. Why does `RMSNorm.forward` compute in float32 and return `x.dtype`?
-
-**Answers.** RMSNorm removes the mean subtraction and the learned bias; it
-keeps the root-mean-square rescaling and the per-dimension weight. Seventeen
-norms each lose a 128-wide bias, so 17 x 128 = 2,176 parameters disappear and
-14,564,945 drops to 14,562,769. The float32 computation keeps the square,
-mean, and reciprocal square root stable under mixed precision; the cast back
-preserves the dtype the surrounding model expects.

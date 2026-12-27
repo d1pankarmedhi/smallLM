@@ -111,20 +111,3 @@ Autocast is on for every CUDA chapter, so the difference from chapter 04 is
 the fused qkv plus `fused_adamw`. `torch.compile` stays opt-in because the
 docstring says it runs with `--set compile=True` on Linux/CUDA and may need
 Triton on Windows. Larger models use the same mixed precision and checkpointing.
-
-## Check yourself
-
-1. Why can one (128, 384) linear layer replace three (128, 128) layers?
-2. What changes when `checkpoint_blocks=True`, and what does not?
-3. Under autocast, which tensors are float16 and which stay float32, and why?
-
-**Answers.**
-
-1. Stacking the three matrices along the output dimension gives one (128, 384)
-   weight matrix; one matmul and a split give the same q, k, v from the same
-   49152 weights.
-2. Activation memory drops and compute rises because each block is recomputed
-   in backward; parameters, gradients and predictions are unchanged up to
-   rounding, and evaluation skips it.
-3. Matmuls run in float16; parameters, gradients and optimizer state stay
-   float32 for range and precision, with `GradScaler` scaling the loss.

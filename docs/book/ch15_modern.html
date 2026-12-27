@@ -275,19 +275,6 @@ it is close to neutral.</p>
 <p>GQA and RoPE share tensors: RoPE rotates <code>q</code> (8 heads) and <code>k</code> (2 heads) with
 the same angles, then <code>k</code> is repeated 4 times before attention. The KV cache
 is 4x smaller, and the learned position table is gone.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Which change saves the most parameters, and how many?</li>
-<li>With <code>n_kv_head = 2</code>, <code>n_head = 8</code> and <code>head_dim = 16</code>, how many parameters
-   do <code>k_proj</code> and <code>v_proj</code> hold per layer, against chapter 04?</li>
-<li>Why does <code>swiglu_hidden(128)</code> return 344?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> 1. Tying, which removes a 50,257 x 128 matrix and the head bias:
-6,483,153 parameters. 2. Each projection is 128 x 32 = 4,096 weights, so 8,192
-for the pair; chapter 04 had 32,768, so GQA removes 24,576 per layer, 196,608
-over 8 layers. 3. <code>8 * 128 / 3 = 341.33</code>; the helper rounds up to the
-next multiple of 8, 344, so the three SwiGLU projections roughly match the 4x
-ReLU MLP's count.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

@@ -287,24 +287,6 @@ allows all S keys; a T-by-T mask has the wrong shape and hides history.</p>
 CPU, batch 1, two layers and width 64, Python overhead and small matmuls
 dominate. At <code>cache_pos == context_size</code>, the window roll re-prefills 512
 tokens.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why can a cached decode step run on one token?</li>
-<li>A 20-token prompt generates 10 tokens, context 512. How many positions do
-   the naive and cached paths process?</li>
-<li>For T = 1 and S = 300 cached keys, what is the score shape and which mask
-   rows are used?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong></p>
-<ol>
-<li>Earlier hidden states and their keys and values depend only on tokens up
-   to their position; the new token cannot change them, so only its q, k and v
-   are new.</li>
-<li>Naive windows have lengths 20..29, summing to 245 positions; cached runs
-   one prefill of 20 plus 9 decodes, 29.</li>
-<li>Scores are (8, 1, 300); the mask is the last row of the 300 x 300 lower
-   triangle, all True, so query 299 sees keys 0..299.</li>
-</ol>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

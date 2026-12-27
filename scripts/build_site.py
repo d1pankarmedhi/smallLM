@@ -85,12 +85,6 @@ def render_markdown(md_text):
     html_text = html_text.replace(
         "<p><strong>Question:</strong>", '<p class="question"><strong>Question:</strong>', 1
     )
-    html_text = html_text.replace(
-        "<p><strong>Answers.</strong>", '<p class="answers"><strong>Answers.</strong>', 1
-    )
-    html_text = html_text.replace(
-        "<p><strong>Answers:</strong>", '<p class="answers"><strong>Answers:</strong>', 1
-    )
     html_text = re.sub(
         r"<table>.*?</table>",
         lambda m: (
@@ -378,7 +372,7 @@ def index_page(chapters, css_href="assets/book.css"):
       <h2>Contents</h2>
       <p class="section-intro">Read in order: the parts build on each other. Each chapter page carries its
       diagram, a first-principles explanation, the steps, the change in code, the measured result,
-      and a few questions to check yourself.</p>
+      and what to notice.</p>
 {chr(10).join(contents)}
     </section>
 
@@ -401,9 +395,9 @@ def index_page(chapters, css_href="assets/book.css"):
           This is where the strategy is spelled out rather than named.</p>
         </div>
         <div>
-          <h3>Result and check yourself</h3>
-          <p>The measured table, the command that produced it, what to notice, and short exercises
-          with answers. A row with no measurement says so instead of guessing.</p>
+          <h3>Result and what to notice</h3>
+          <p>The measured table, the command that produced it, and the pitfalls to watch. A row with
+          no measurement says so instead of guessing.</p>
         </div>
       </div>
     </section>

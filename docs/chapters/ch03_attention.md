@@ -104,18 +104,3 @@ This model has no residual connection and no normalization. Its output is one
 attention mix followed directly by a linear head. Chapter 04 adds two
 residual sublayers per block, LayerNorm, and 8 stacked blocks; attention
 alone is not the whole architecture.
-
-## Check yourself
-
-1. Why is the dot product divided by `sqrt(128)`, and what happens without
-   it?
-2. For `B = 2`, `T = 8`, what are the shapes of q, the score matrix, and the
-   weights?
-3. Why can position 5 attend to positions 0 through 5 but not positions 6
-   and 7?
-
-**Answers.** The scale keeps scores from growing with dimension; otherwise
-softmax moves toward one-hot values and gradients shrink. For d = 128 the
-scale is `sqrt(128)`. q has shape `(2, 8, 128)`; scores and weights have
-shape `(2, 8, 8)`. The causal mask sets entries j > i to `-inf`, so row 5
-weights only positions 0 through 5 and row 0 only position 0.

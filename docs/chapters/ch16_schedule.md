@@ -109,17 +109,3 @@ WSD pays off only when checkpoints from the stable phase are reused. The
 stable phase ends at step 1,952, so stopping early gets nearly final
 quality; a single final checkpoint costs the same as cosine. Larger runs use
 the same warmup-cosine shape and scaled init.
-
-## Check yourself
-
-1. Why scale only `attn.out_proj` and the second MLP linear, not all linears?
-2. For 32 layers, what are `resid_scale` and initial weight std?
-3. In WSD here, at which steps does lr stay at 1e-3, and over how many steps
-   does it decay?
-
-**Answers.** 1. Only those two projections write into the residual stream;
-scaling q/k/v or the first MLP layer would shrink internal signals, not the
-contribution to `x`. 2. `1 / sqrt(2 * 32) = 1 / 8 =
-0.125`, so the weights start at `0.02 * 0.125 = 0.0025`. 3. From step 150 to
-step 1,952 (multiplier 1.0), then linearly to 0.1 x lr over the last 488 steps
-(`int(2441 * 0.2)`), ending near `min_lr = 1e-4`.

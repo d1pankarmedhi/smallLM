@@ -254,23 +254,6 @@ weight_decay 0.3 is not three times the default effect.</p>
 0.8665 to 1.0596, a gap of 0.1931, more than 200 times the 0.0008 seed noise.
 So a one-seed regularizer difference under 0.002 needs more seeds before it
 counts.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Where in the forward pass does dropout act?</li>
-<li>If lr is 0.001 and weight_decay is 0.1, what fraction of each weight does
-   one AdamW step remove through decay?</li>
-<li>Why is 0.0 dropout and 0.0 weight decay not automatically better?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong></p>
-<ol>
-<li>On attention weights after softmax, on the attention projection output, and
-   at the end of the MLP; all three are off at evaluation.</li>
-<li><code>lr * weight_decay = 0.001 * 0.1 = 0.0001</code>, or 0.01% per step, before the
-   Adam update and given that step's learning rate.</li>
-<li>Removing regularizers removes the brake on memorization. Whether that helps
-   depends on overfitting at 3.8 epochs, which is why this is a sweep, not a
-   claim.</li>
-</ol>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

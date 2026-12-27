@@ -110,19 +110,3 @@ preserves length (`cos^2 + sin^2 = 1`), so attention scores keep their scale.
 The tables cover 512 positions because that is `context_size`, and the model
 raises a `ValueError` for longer input (line 159). Going past 512 would need
 larger tables; the formula allows it, but this chapter does not measure it.
-
-## Check yourself
-
-1. Why does rotating q and k make the attention score depend on distance
-   rather than absolute position?
-2. At head_dim 16, which channel pair rotates fastest, and how much does it
-   rotate per position?
-3. Does RoPE change the parameter count of the attention projections? Why or
-   why not?
-
-**Answers.** Rotating by an angle that grows with position makes q at
-position m and k at position n have a dot product that depends on the angle
-difference, proportional to `m - n`. Pair 0 (channels 0 and 1) rotates
-fastest, by 1 radian per position, because its frequency is 1. No: the
-projections keep their shapes, RoPE adds no learned weights, and the tables
-are fixed non-persistent buffers.

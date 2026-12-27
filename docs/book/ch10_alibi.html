@@ -289,19 +289,6 @@ rejects longer input, so extrapolation is not tested here.</p>
 position embeddings, not as an ALiBi result.</p>
 <p>Do not restore the old mask: it should keep the causal side (distance &gt;= 0)
 and zero the future side.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>What does the per-head slope control in ALiBi?</li>
-<li>For head 0 (slope 0.5) at distance 4, what bias does the intended rule add?
-   For head 7 (slope 0.00390625)?</li>
-<li>In the recorded code, what bias did a visible score receive, and how does
-   that affect the meaning of 0.8837?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> The slope sets how fast attention decays with distance, so some
-heads stay local while others look far back. Head 0 adds <code>-0.5 * 4 = -2.0</code>;
-head 7 adds <code>-0.00390625 * 4 = -0.015625</code>. Because <code>distance &gt; 0</code> zeroed the
-causal side, visible scores received 0; 0.8837 measures chapter 04 without
-position embeddings, not ALiBi.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

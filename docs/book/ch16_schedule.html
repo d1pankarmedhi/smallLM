@@ -276,19 +276,6 @@ both.</p>
 stable phase ends at step 1,952, so stopping early gets nearly final
 quality; a single final checkpoint costs the same as cosine. Larger runs use
 the same warmup-cosine shape and scaled init.</p>
-<h2>Check yourself</h2>
-<ol>
-<li>Why scale only <code>attn.out_proj</code> and the second MLP linear, not all linears?</li>
-<li>For 32 layers, what are <code>resid_scale</code> and initial weight std?</li>
-<li>In WSD here, at which steps does lr stay at 1e-3, and over how many steps
-   does it decay?</li>
-</ol>
-<p class="answers"><strong>Answers.</strong> 1. Only those two projections write into the residual stream;
-scaling q/k/v or the first MLP layer would shrink internal signals, not the
-contribution to <code>x</code>. 2. <code>1 / sqrt(2 * 32) = 1 / 8 =
-0.125</code>, so the weights start at <code>0.02 * 0.125 = 0.0025</code>. 3. From step 150 to
-step 1,952 (multiplier 1.0), then linearly to 0.1 x lr over the last 488 steps
-(<code>int(2441 * 0.2)</code>), ending near <code>min_lr = 1e-4</code>.</p>
         </div>
 
         <nav class="pager" aria-label="Chapter navigation">

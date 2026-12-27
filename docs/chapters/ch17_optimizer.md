@@ -105,17 +105,3 @@ tokens.
 
 `muon_lr = 0.02` sits in the model Config because one object drives the
 harness; it matters only when `--set optimizer=muon` is passed.
-
-## Check yourself
-
-1. Why should LayerNorm gains and biases not be weight-decayed?
-2. How many parameters are in the no-decay group, and what are they?
-3. If you set `weight_decay = 0` for the whole model instead of grouping, what
-   would you lose?
-
-**Answers.** 1. Weight decay is a prior that smaller weights generalize
-better; for a bias or norm gain, zero means a constant offset or zero scale,
-so pulling them to zero biases the function. 2. 60,753: the 50,257-entry head
-bias, 34 LayerNorm vectors of length 128, 16 attention-output and MLP-output
-biases of length 128, and 8 first-MLP-layer biases of length 512. 3. You would
-lose decay on all 2-D weights and the regularization it provides.

@@ -105,18 +105,3 @@ target. The head dominates because vocabulary 50257 is large against width
 Chapter 23's KV cache takes 4.4249 ms per token on the same benchmark, faster
 than 4.7404 ms here, because it removes repeated body work while this removes
 repeated head work; the two combine.
-
-## Check yourself
-
-1. Why is keeping only the last head row safe, and how much head work does it
-   skip at context_size 512?
-2. If vocab_size were 8192 with width 128 and 8 blocks, what share of the
-   per-position forward multiply-adds would the head be?
-3. Does this change the loss on a training batch? Why or why not?
-
-**Answers.** The head applies independently per position, so position T-1
-gives the same logits whether or not other rows are projected; at T=512 the
-loop discards 511 of 512 rows, 99.8% of head work. The head costs
-128 x 8192 = 1,048,576 against a body of 1,572,864, so 1,048,576 / 2,621,440
-= 40% of the total. No: `forward` still projects all T positions and computes
-cross-entropy; only `generate` takes the short path.

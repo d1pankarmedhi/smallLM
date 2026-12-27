@@ -58,13 +58,6 @@ Two to four short paragraphs on pitfalls, misconceptions, and how the idea
 shows up in larger models. Ground every claim in the chapter's code or
 measured result.
 
-## Check yourself
-
-1. A question that tests the main idea.
-2. A question that applies it to a new shape or number.
-3. Optional third question.
-
-**Answers.** Short answers in the same order, two or three sentences each.
 ```
 
 ## Rules

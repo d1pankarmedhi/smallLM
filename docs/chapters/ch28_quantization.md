@@ -110,15 +110,3 @@ which this chapter does not implement.
 Dequantization happens in `forward`, so this saves storage but not necessarily
 time. Watch bytes saved per BPB lost against 0.8665; until
 `run.py` runs on a trained checkpoint, there is no measured BPB.
-
-## Check yourself
-
-1. Why is the int8 saving only 8.0% when 8-bit storage is one quarter the size
-   of 32-bit storage?
-2. A weight row has absmax 2.0. With 8-bit per-row quantization, what is the
-   scale and the reconstructed largest weight?
-
-**Answers.** Only 1,572,864 of 14,564,945 parameters (10.8%) are block
-linear weights; the rest are float32 embeddings, head, LayerNorm and biases,
-so saving 75% there is about 8% overall. The scale is 2.0 / 127,
-about 0.01575; the largest weight stores as 127 and rebuilds to 2.0.
