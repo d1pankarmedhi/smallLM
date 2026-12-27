@@ -1,0 +1,165 @@
+{
+  "chapter": "ch13_vocab",
+  "seed": 1,
+  "params": 3754240,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.8324,
+      "val_bpb": 1.37068,
+      "val_nats": 3.90769,
+      "perplexity": 49.784
+    },
+    {
+      "step": 400,
+      "train_loss": 3.49175,
+      "val_bpb": 1.24717,
+      "val_nats": 3.55557,
+      "perplexity": 35.008
+    },
+    {
+      "step": 600,
+      "train_loss": 3.36448,
+      "val_bpb": 1.13655,
+      "val_nats": 3.24021,
+      "perplexity": 25.539
+    },
+    {
+      "step": 800,
+      "train_loss": 2.96041,
+      "val_bpb": 1.05103,
+      "val_nats": 2.9964,
+      "perplexity": 20.013
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.96127,
+      "val_bpb": 0.99887,
+      "val_nats": 2.84769,
+      "perplexity": 17.248
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.58367,
+      "val_bpb": 0.95871,
+      "val_nats": 2.73319,
+      "perplexity": 15.382
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.7217,
+      "val_bpb": 0.93136,
+      "val_nats": 2.65523,
+      "perplexity": 14.228
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.64595,
+      "val_bpb": 0.90869,
+      "val_nats": 2.59058,
+      "perplexity": 13.338
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.51575,
+      "val_bpb": 0.89111,
+      "val_nats": 2.54046,
+      "perplexity": 12.686
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.43002,
+      "val_bpb": 0.87875,
+      "val_nats": 2.50523,
+      "perplexity": 12.246
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.41118,
+      "val_bpb": 0.87023,
+      "val_nats": 2.48095,
+      "perplexity": 11.953
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.65961,
+      "val_bpb": 0.86502,
+      "val_nats": 2.4661,
+      "perplexity": 11.776
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.45178,
+      "val_bpb": 0.86355,
+      "val_nats": 2.46191,
+      "perplexity": 11.727
+    }
+  ],
+  "final": {
+    "val_bpb": 0.86355,
+    "perplexity": 11.727,
+    "val_nats": 2.46191
+  },
+  "uniform_bpb": 3.1607,
+  "bytes_per_token": 4.113,
+  "wall_time_s": 362.68,
+  "train_tokens_per_s": 55135.9,
+  "peak_memory_mb": 2907.4,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "data/tokenizer_8k.json",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 8192,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Sue. Sue was a happy friend, a little boy named Tim. They played together every day. The class were the best of friends.\nOne day, Sue took the store with her favorite crown. Sue saw Sue playing with a red dress. Sue put her toys and began to sit. Sue was very happy.\nSue's mom saw the big, red ball and said, \"Tim, I can teach you how to play with the ball.\" Sue said"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog said, \"I can help you, little girl.\" The little girl and the dog played together every day. The little girl learned that sometimes it's important to do you.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily had a brilliant time outside. She saw a big, shiny tree with many colors. It was big and pretty.\nLily wanted to be friends. She said, \"Okay, but I can't play with you.\" So, she tried to pull the trees up the tree. Lily felt warm and happy.\nJust then, a big, shiny ball appeared. It was not fair anymore. Lily was surprised that she didn't know how to lift it. Her friends were scared of the tree,"
+    }
+  ],
+  "timestamp": "2026-12-27 09:18:45"
+}

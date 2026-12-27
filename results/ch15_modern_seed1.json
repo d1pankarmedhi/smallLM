@@ -1,0 +1,166 @@
+{
+  "chapter": "ch15_modern",
+  "seed": 1,
+  "params": 7820544,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.81065,
+      "val_bpb": 1.34476,
+      "val_nats": 3.79382,
+      "perplexity": 44.426
+    },
+    {
+      "step": 400,
+      "train_loss": 3.03412,
+      "val_bpb": 1.10034,
+      "val_nats": 3.10428,
+      "perplexity": 22.293
+    },
+    {
+      "step": 600,
+      "train_loss": 2.87027,
+      "val_bpb": 1.00012,
+      "val_nats": 2.82153,
+      "perplexity": 16.803
+    },
+    {
+      "step": 800,
+      "train_loss": 2.54606,
+      "val_bpb": 0.94434,
+      "val_nats": 2.66418,
+      "perplexity": 14.356
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.53176,
+      "val_bpb": 0.90272,
+      "val_nats": 2.54674,
+      "perplexity": 12.765
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.42612,
+      "val_bpb": 0.86977,
+      "val_nats": 2.45379,
+      "perplexity": 11.632
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.34573,
+      "val_bpb": 0.8469,
+      "val_nats": 2.38927,
+      "perplexity": 10.906
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.3253,
+      "val_bpb": 0.82878,
+      "val_nats": 2.33816,
+      "perplexity": 10.362
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.31288,
+      "val_bpb": 0.81457,
+      "val_nats": 2.29806,
+      "perplexity": 9.955
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.19096,
+      "val_bpb": 0.80483,
+      "val_nats": 2.27057,
+      "perplexity": 9.685
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.24217,
+      "val_bpb": 0.79782,
+      "val_nats": 2.25081,
+      "perplexity": 9.495
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.28434,
+      "val_bpb": 0.79318,
+      "val_nats": 2.23773,
+      "perplexity": 9.372
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.10949,
+      "val_bpb": 0.79264,
+      "val_nats": 2.23618,
+      "perplexity": 9.358
+    }
+  ],
+  "final": {
+    "val_bpb": 0.79264,
+    "perplexity": 9.358,
+    "val_nats": 2.23618
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 327.83,
+  "train_tokens_per_s": 60996.7,
+  "peak_memory_mb": 5607.8,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_kv_head": 2,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Lily. She loved to play in the park every day. One day, she found a big, red ball on the ground. Lily called her mom, \"What is your ball?\"\nLily didn't know, but she wanted to play with the ball. So, she put the ball on her room and ran to reach it. But when she got to the park, she saw some ball. It was a big, blue ball.\nLily was"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran and ran as fast. He pushed the cat up and jumped. The cat was very happy.\nBut then, something unexpected happened. The big dog was not broken anymore. The little dog could not play with the cat anymore. The new dog and the dog were very sad. They did not play together too.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily was eating a race near the waste. She saw a big gate near the truck. Lily wanted to climb the hill. Her mom said, \"Don't worry, Lily. I will help you.\"\nLily went to the stove and picked up the door. She cleaned up her bag. They went to the kitchen and opened the pizza door. The line was very big and scary. Lily was happy and very happy. She and the flour all had each other.\n<|endoftext|>"
+    }
+  ],
+  "timestamp": "2026-12-27 09:33:45"
+}

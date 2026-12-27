@@ -1,0 +1,166 @@
+{
+  "chapter": "ch14_mla",
+  "seed": 1,
+  "params": 14499409,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.97246,
+      "val_bpb": 1.40845,
+      "val_nats": 3.97351,
+      "perplexity": 53.171
+    },
+    {
+      "step": 400,
+      "train_loss": 3.56036,
+      "val_bpb": 1.28686,
+      "val_nats": 3.63049,
+      "perplexity": 37.731
+    },
+    {
+      "step": 600,
+      "train_loss": 3.36514,
+      "val_bpb": 1.18684,
+      "val_nats": 3.34831,
+      "perplexity": 28.455
+    },
+    {
+      "step": 800,
+      "train_loss": 3.0318,
+      "val_bpb": 1.10929,
+      "val_nats": 3.12953,
+      "perplexity": 22.863
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.98934,
+      "val_bpb": 1.05154,
+      "val_nats": 2.96661,
+      "perplexity": 19.426
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.84588,
+      "val_bpb": 1.0128,
+      "val_nats": 2.85732,
+      "perplexity": 17.415
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.72976,
+      "val_bpb": 0.98409,
+      "val_nats": 2.7763,
+      "perplexity": 16.06
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.70711,
+      "val_bpb": 0.96142,
+      "val_nats": 2.71236,
+      "perplexity": 15.065
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.6881,
+      "val_bpb": 0.94353,
+      "val_nats": 2.66189,
+      "perplexity": 14.323
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.56989,
+      "val_bpb": 0.93098,
+      "val_nats": 2.62649,
+      "perplexity": 13.825
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.61987,
+      "val_bpb": 0.9212,
+      "val_nats": 2.59888,
+      "perplexity": 13.449
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.62535,
+      "val_bpb": 0.91545,
+      "val_nats": 2.58268,
+      "perplexity": 13.232
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.47933,
+      "val_bpb": 0.91359,
+      "val_nats": 2.57741,
+      "perplexity": 13.163
+    }
+  ],
+  "final": {
+    "val_bpb": 0.91359,
+    "perplexity": 13.163,
+    "val_nats": 2.57741
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 556.95,
+  "train_tokens_per_s": 35904.0,
+  "peak_memory_mb": 6981.7,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1,
+    "kv_latent": 64
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Lily. She had a funny hat that she loved to make her face. She loved to draw. One sunny day, she saw a called her friend, Tom. Tom wanted his toys on the drawing with her. Tom thought the cat was being curious. She said, \"Let's finish a big hug.\"\nThey looked at the dog and ran to Tom. They laughed and laughed. Lily was happy to be kind. They laughed and played games, but they"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran to the club. The cat pushed the cat up and jumped. The cat was happy.\nTim found the ball too. The cat started to move. The cat jumped all day and down. The cat was happy to have a new friend. They played together all day.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily felt sad because she could not find the new friend. The owner was sad, but she could not find her back.\nLily ran and walked around the park. She saw a tall man playing with a big building. The cat was very sad and hurt. The mouse was sad because Lily kept scared.\nThe little girl said, \"Max, you must not get your friend.\" The mouse liked the cat and the cat. The cat was very sad. Max and the dog were very happy"
+    }
+  ],
+  "timestamp": "2026-12-27 09:28:09"
+}

@@ -14,11 +14,18 @@
 | 09 | Rotary position embeddings (RoPE) | 14,499,409 | 0.7999 | 1 | 35,285 | 567s | Tesla T4 |
 | 10 | ALiBi: distance penalty instead of position embeddings | 14,499,409 | 0.8837 | 1 | 30,829 | 649s | Tesla T4 |
 | 11 | Grouped-query attention: 2 KV heads for 8 query heads | 14,368,337 | 0.8826 | 1 | 36,106 | 554s | Tesla T4 |
-| 12 | Deep and thin at the same parameter count (43 layers, width 96) | | not measured yet | | | | |
-| 13 | 8k BPE vocabulary trained on the corpus | | not measured yet | | | | |
-| 14 | Latent KV cache, 4x smaller per-token cache (MLA) | | not measured yet | | | | |
-| 15 | Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA | | not measured yet | | | | |
+| 12 | Deep and thin at the same parameter count (43 layers, width 96) | 14,545,681 | 0.8112 | 1 | 9,822 | 2036s | Tesla T4 |
+| 13 | 8k BPE vocabulary trained on the corpus | 3,754,240 | 0.8636 | 1 | 55,136 | 363s | Tesla T4 |
+| 14 | Latent KV cache, 4x smaller per-token cache (MLA) | 14,499,409 | 0.9136 | 1 | 35,904 | 557s | Tesla T4 |
+| 15 | Combined modern stack: tying, RMSNorm, SDPA, SwiGLU, RoPE, GQA | 7,820,544 | 0.7926 | 1 | 60,997 | 328s | Tesla T4 |
 | 16 | Scaled residual init, shorter warmup, cosine vs WSD | | not measured yet | | | | |
 | 17 | Weight decay groups, then Muon (--set optimizer=muon) | | not measured yet | | | | |
 | 18 | Fused qkv, fused AdamW, activation checkpointing, opt-in compile | | not measured yet | | | | |
 | 19 | Gradient accumulation: effective batch 64 on the same token budget | | not measured yet | | | | |
+| 23 | KV cache: prefill once, decode one token at a time | | not measured yet | | | | |
+| 24 | Static preallocated cache, no per-step torch.cat | | not measured yet | | | | |
+| 25 | Output head on the last position only | | not measured yet | | | | |
+| 26 | Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop | | not measured yet | | | | |
+| 27 | Prompt-lookup speculative decoding, lossless under greedy | | not measured yet | | | | |
+| 28 | Weight-only int8 and int4 quantization, measured on BPB | | not measured yet | | | | |
+| 29 | Batched generation with per-row EOS stopping | | not measured yet | | | | |
