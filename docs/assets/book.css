@@ -636,6 +636,51 @@ h1 {
   max-width: 1120px;
 }
 
+/* Introduction on the index */
+
+.intro-copy {
+  max-width: 700px;
+}
+
+.intro-copy p {
+  margin: 0 0 1.1em;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.intro-copy .lead {
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.intro-copy h3 {
+  margin: 30px 0 8px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.intro-figure {
+  margin: 28px 0 34px;
+}
+
+.refs-block {
+  margin-top: 6px;
+}
+
+.refs {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.refs li {
+  margin-bottom: 8px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
 /* Ladder table on the index */
 
 .ladder-scroll {

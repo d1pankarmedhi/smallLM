@@ -43,10 +43,16 @@ Tablet and mobile: the rail collapses into a native `<details>` "Contents"
 row at the top of the page. Figures and code blocks scroll inside their own
 container rather than widening the page. Tap targets at least 44px.
 
+The index opens with an introduction, "What is a large language model?", that
+defines the next-token loop, embeds a reference figure (`docs/diagrams/
+llm_reference.html`), states what the book builds and for whom, and lists the
+primary sources. It sits between the cover and the measured ladder so a new
+reader meets the machine before the results.
+
 Sections inside a chapter use different composition: a wide figure, a
-two-column-at-most measured-facts table, running prose, a code block, a
-pager. The rhythm alternates visual and text blocks instead of repeating one
-card grid.
+two-column-at-most measured-facts table, running prose, and a code block,
+followed by a pager. The rhythm alternates visual and text blocks instead of
+repeating one card grid.
 
 ## Dials
 
@@ -54,8 +60,9 @@ ENERGY 1 / RHYTHM 2 / MOTION 1.
 
 - ENERGY 1: a reference book, not a landing page. No hero animation, no
   marketing sections, no calls to action beyond "Start reading".
-- RHYTHM 2: cover, contents, and chapter pages differ in composition; within
-  a chapter, figures, tables, prose, and check-yourself blocks alternate.
+- RHYTHM 2: cover, introduction, contents, and chapter pages differ in
+  composition; within a chapter, figures, tables, prose, and code blocks
+  alternate.
 - MOTION 1: hover and focus states only. No scroll reveals, no animation, no
   JavaScript. Pages render completely without script.
 
@@ -68,6 +75,8 @@ recognizable with the logo swapped out.
 
 ## Sources of content
 
-Every sentence on the site comes from `docs/chapters/*.md`, the measured
-JSON under `results/`, or `scripts/replay_manifest.py`. Nothing is invented,
-and unmeasured rows honestly say "not measured yet".
+Chapter pages come from `docs/chapters/*.md`, the measured JSON under
+`results/`, and `scripts/replay_manifest.py`. The index introduction is static
+copy in `scripts/build_site.py` and cites its sources inline (Vaswani 2017,
+Radford 2019, Brown 2020, Kaplan 2020, Hoffmann 2022, Eldan and Li 2023).
+Nothing is invented, and unmeasured rows honestly say "not measured yet".

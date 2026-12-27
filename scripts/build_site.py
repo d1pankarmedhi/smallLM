@@ -9,7 +9,7 @@ Reads:
   scripts/replay_manifest.py   chapter order, numbers, parts
 
 Writes:
-  docs/index.html              cover, measured ladder, contents, how to read
+  docs/index.html              cover, LLM introduction, measured ladder, contents, how to read
   docs/book/<id>.html          one page per chapter
   docs/assets/book.css         shared stylesheet (copied from scripts/site/)
   docs/.nojekyll               serve files as-is on GitHub Pages
@@ -262,6 +262,7 @@ def index_page(chapters, css_href="assets/book.css"):
     measured = [c for c in chapters if c["result"] and c["result"].get("val_bpb_mean") is not None]
     n_chapters = len(chapters)
     n_parts = len(PART_ORDER)
+    ref_svg = extract_svg("llm_reference")
 
     rows = []
     for ch in chapters:
@@ -327,9 +328,98 @@ def index_page(chapters, css_href="assets/book.css"):
       change along the way: one idea per chapter, same data, same harness, same bits-per-byte metric.</p>
       <div class="cover-actions">
         <a class="btn" href="book/ch00_metric.html">Begin with Chapter 00</a>
+        <a class="alt-link" href="#llm">What is an LLM?</a>
         <a class="alt-link" href="#ladder">See the measured ladder</a>
       </div>
       <p class="meta-line">{n_chapters} chapters in {n_parts} parts. {len(measured)} measured bits-per-byte rows so far.</p>
+    </section>
+
+    <section class="book-section" id="llm">
+      <h2>What is a large language model?</h2>
+      <div class="intro-copy">
+        <p class="lead">A large language model (LLM) is a program that has learned
+        to predict the next token in a piece of text. Give it some text and it
+        returns a score for every token in its vocabulary. Pick one, add it to the
+        end, and run the model again. That loop is the output side of a chatbot, a
+        code assistant, or a story generator.</p>
+
+        <p>The basic mechanism is the same across sizes. A tokenizer cuts text
+        into tokens and gives each one an integer id. Those ids become vectors,
+        which pass through a stack of transformer blocks. Each block has an
+        attention step, where every position gathers information from earlier
+        positions, and an MLP step, where each position is transformed on its own.
+        The final vector is projected onto the vocabulary to give one logit per
+        token. Softmax turns the logits into probabilities, and a decoding rule
+        picks the next token. GPT-3, with 175 billion parameters, was built on
+        this design; so is the 14.6 million parameter model in this book.</p>
+
+        <p>Training and writing use the same forward pass. To train, show the
+        model real text, take its next-token scores at every position, and compare
+        them with the token that actually came next using cross entropy.
+        Backpropagation computes how each weight contributed to the error, and an
+        optimizer such as AdamW moves the weights down that error. Writing runs
+        the same pass with the weights frozen: sample a token, append it to the
+        context, and repeat. The reference diagram below shows both loops.</p>
+      </div>
+
+      <figure class="chapter-figure intro-figure">
+        <div class="figure-scroll" role="region" aria-label="LLM reference diagram, scroll horizontally if needed" tabindex="0">
+{ref_svg}
+        </div>
+        <figcaption>Scroll sideways if the figure is wider than the page. <a href="diagrams/llm_reference.html">Open the LLM reference on its own page</a> for printing or zooming.</figcaption>
+      </figure>
+
+      <div class="intro-copy">
+        <h3>What this book builds</h3>
+        <p>smallLM 101 builds one decoder-only transformer from an empty file and
+        trains it on TinyStories, a synthetic corpus of short stories written with
+        the words a small child knows. The corpus is 22.5 MB of text: 5,256,022
+        training tokens and 276,632 held-out tokens under a 50,257-token
+        byte-pair vocabulary. The baseline transformer (chapter 04) has 8 blocks,
+        8 heads, width 128 and a 512-token context window. No pretrained weights
+        are loaded at any point; training starts from random numbers.</p>
+
+        <h3>What we are trying to do</h3>
+        <p>Most explanations of LLMs name the parts: attention, embeddings,
+        temperature. This one measures them. Chapters 05 to 19 each make one
+        change against the same baseline (chapter 04: 14.6M parameters, 0.8665
+        validation bits per byte) and report what the change bought or cost. The
+        20 million training tokens, the held-out split, the harness and the
+        bits-per-byte metric stay fixed. Chapters 20 and 21 measure the data
+        pipeline and data size with counting models; chapters 23 to 29 measure
+        generation speed on the trained transformer. A chapter that makes the
+        model worse keeps its number in the ladder next to the winners, and a row
+        with no GPU run yet says so instead of guessing.</p>
+
+        <p>The book starts simpler than the transformer on purpose. Part 0 opens
+        with a uniform guess and a unigram count, adds a bigram table, then a
+        fixed-window MLP, then one attention head, before assembling the
+        transformer. Part 1 tries one architecture change at a time (weight tying,
+        RMSNorm, SwiGLU, RoPE, GQA and others). Part 2 changes training and data.
+        Part 3 speeds up generation with a KV cache, decoding rules and batching.
+        The goal is not a chatbot. It is a working mental model of what is inside
+        one, built from code you can read.</p>
+
+        <h3>Who it is for</h3>
+        <p>Readers who know some Python and are comfortable with basic algebra. No
+        machine learning background is assumed: every term (token, logit, softmax,
+        gradient, cache) is defined the first time it appears, and every tensor
+        shape and parameter count comes from the code in the repository. If you
+        have trained models before, read the chapters as measured ablations you
+        can rerun.</p>
+      </div>
+
+      <div class="intro-copy refs-block">
+        <h3>Where these facts come from</h3>
+        <ul class="refs">
+          <li>Vaswani et al., <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (2017): the transformer.</li>
+          <li>Radford et al., <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Language Models are Unsupervised Multitask Learners</a> (2019): GPT-2 and the byte-pair vocabulary.</li>
+          <li>Brown et al., <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a> (2020): GPT-3 at 175 billion parameters.</li>
+          <li>Kaplan et al., <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a> (2020): loss falls as a power law with size, data and compute.</li>
+          <li>Hoffmann et al., <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models</a> (2022): model size and training tokens should scale together.</li>
+          <li>Eldan and Li, <a href="https://arxiv.org/abs/2305.07759">TinyStories</a> (2023): tiny models learn coherent English on simple short stories.</li>
+        </ul>
+      </div>
     </section>
 
     <section class="book-section" id="ladder">

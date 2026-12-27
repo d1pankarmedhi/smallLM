@@ -13,6 +13,32 @@ then get faster, smaller and better, with every claim checked against a number.<
 
 </div>
 
+## What is a large language model?
+
+A large language model (LLM) is a program that has learned to predict the next
+token of text. A tokenizer cuts text into token ids, a stack of transformer
+blocks turns those ids into one score (logit) per token in the vocabulary, and
+generation samples a token, appends it to the context, and repeats. Training
+runs the same forward pass on real text, compares the scores with the true next
+token using cross entropy, and updates the weights by gradient descent. GPT-3,
+with 175 billion parameters, uses this basic design; so does the 14.6 million
+parameter model in this repository.
+
+This book builds that model from an empty file and measures every change. It
+starts with counting baselines (uniform, unigram, bigram), adds an MLP and then
+one attention head, and arrives at a transformer. After that, each chapter makes
+one change to the architecture, training setup, or generation path and reports
+the result in bits per byte under the same 20M-token TinyStories budget.
+Negative results stay in the ladder, and no pretrained weights are used
+anywhere.
+
+The reference diagram and the full introduction are on the book site:
+<https://d1pankarmedhi.github.io/smallLM/#llm>. The figure on its own:
+[docs/diagrams/llm_reference.html](docs/diagrams/llm_reference.html).
+
+It is written for readers who know some Python and basic algebra. No machine
+learning background is assumed; every term is defined when it first appears.
+
 ## What this is
 
 An LLM 101 in code. One repo, one dataset, one metric, and a ladder of 30

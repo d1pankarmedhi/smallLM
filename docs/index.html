@@ -22,9 +22,168 @@
       change along the way: one idea per chapter, same data, same harness, same bits-per-byte metric.</p>
       <div class="cover-actions">
         <a class="btn" href="book/ch00_metric.html">Begin with Chapter 00</a>
+        <a class="alt-link" href="#llm">What is an LLM?</a>
         <a class="alt-link" href="#ladder">See the measured ladder</a>
       </div>
       <p class="meta-line">31 chapters in 4 parts. 18 measured bits-per-byte rows so far.</p>
+    </section>
+
+    <section class="book-section" id="llm">
+      <h2>What is a large language model?</h2>
+      <div class="intro-copy">
+        <p class="lead">A large language model (LLM) is a program that has learned
+        to predict the next token in a piece of text. Give it some text and it
+        returns a score for every token in its vocabulary. Pick one, add it to the
+        end, and run the model again. That loop is the output side of a chatbot, a
+        code assistant, or a story generator.</p>
+
+        <p>The basic mechanism is the same across sizes. A tokenizer cuts text
+        into tokens and gives each one an integer id. Those ids become vectors,
+        which pass through a stack of transformer blocks. Each block has an
+        attention step, where every position gathers information from earlier
+        positions, and an MLP step, where each position is transformed on its own.
+        The final vector is projected onto the vocabulary to give one logit per
+        token. Softmax turns the logits into probabilities, and a decoding rule
+        picks the next token. GPT-3, with 175 billion parameters, was built on
+        this design; so is the 14.6 million parameter model in this book.</p>
+
+        <p>Training and writing use the same forward pass. To train, show the
+        model real text, take its next-token scores at every position, and compare
+        them with the token that actually came next using cross entropy.
+        Backpropagation computes how each weight contributed to the error, and an
+        optimizer such as AdamW moves the weights down that error. Writing runs
+        the same pass with the weights frozen: sample a token, append it to the
+        context, and repeat. The reference diagram below shows both loops.</p>
+      </div>
+
+      <figure class="chapter-figure intro-figure">
+        <div class="figure-scroll" role="region" aria-label="LLM reference diagram, scroll horizontally if needed" tabindex="0">
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="llm-reference-title llm-reference-desc">
+        <title id="llm-reference-title">The LLM reference</title>
+        <desc id="llm-reference-desc">How a large language model turns text into token ids, passes them through a transformer to next-token logits, and learns or writes from those logits: training compares the logits with the true next token and updates the weights; generation samples a token and appends it to the context.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 180,284 L 212,284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 352,284 L 384,284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 524,284 L 556,284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 716,284 L 748,284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 834,248 L 834,176" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 748,140 L 644,140 Q 636,140 636,148 L 636,248" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 834,320 L 834,392" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 748,428 L 462,428 Q 454,428 454,420 L 454,320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="650" y="120" width="84" height="12" rx="2" fill="#f5f5f5"/><text x="692" y="129" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UPDATE WEIGHTS</text>
+<rect x="564" y="408" width="72" height="12" rx="2" fill="#f5f5f5"/><text x="600" y="417" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">APPEND TOKEN</text>
+<rect x="40" y="248" width="140" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="248" width="140" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="48" y="254" width="28" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/>
+<text x="62" y="263" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TXT</text>
+<text x="110" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Text</text>
+<text x="110" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">prompt or corpus</text>
+<rect x="212" y="248" width="140" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="212" y="248" width="140" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="220" y="254" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="234" y="263" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TOK</text>
+<text x="282" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Tokenizer</text>
+<text x="282" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">BPE, 50,257 ids</text>
+<rect x="384" y="248" width="140" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="384" y="248" width="140" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="392" y="254" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="406" y="263" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IDS</text>
+<text x="454" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Token IDs</text>
+<text x="454" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">512-token window</text>
+<rect x="556" y="248" width="160" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="556" y="248" width="160" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="564" y="254" width="36" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="582" y="263" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="636" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Transformer</text>
+<text x="636" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">attention + MLP, x8</text>
+<rect x="748" y="248" width="172" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="748" y="248" width="172" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="756" y="254" width="40" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="776" y="263" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SCORES</text>
+<text x="834" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Next-token logits</text>
+<text x="834" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">50,257 scores</text>
+<rect x="748" y="104" width="172" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="748" y="104" width="172" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="756" y="110" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="774" y="119" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TRAIN</text>
+<text x="834" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loss + backward</text>
+<text x="834" y="160" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cross entropy, AdamW</text>
+<rect x="748" y="392" width="172" height="72" rx="6" fill="#f5f5f5"/>
+<rect x="748" y="392" width="172" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="756" y="398" width="28" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+<text x="770" y="407" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GEN</text>
+<text x="834" y="432" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sample token</text>
+<text x="834" y="448" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">temperature, top-k</text>
+<text x="44" y="500" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">BASELINE (CH 04): 50,257-TOKEN VOCAB / 512 CONTEXT / 8 BLOCKS / 14,564,945 PARAMS</text>
+<line x1="40" y1="528" x2="920" y2="528" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="546" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.18em">LEGEND</text>
+<rect x="116" y="537" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="154" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Text input</text>
+<rect x="244" y="537" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="282" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Processing step</text>
+<rect x="399" y="537" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="437" y="546" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Model or sampled token</text>
+      </svg>
+        </div>
+        <figcaption>Scroll sideways if the figure is wider than the page. <a href="diagrams/llm_reference.html">Open the LLM reference on its own page</a> for printing or zooming.</figcaption>
+      </figure>
+
+      <div class="intro-copy">
+        <h3>What this book builds</h3>
+        <p>smallLM 101 builds one decoder-only transformer from an empty file and
+        trains it on TinyStories, a synthetic corpus of short stories written with
+        the words a small child knows. The corpus is 22.5 MB of text: 5,256,022
+        training tokens and 276,632 held-out tokens under a 50,257-token
+        byte-pair vocabulary. The baseline transformer (chapter 04) has 8 blocks,
+        8 heads, width 128 and a 512-token context window. No pretrained weights
+        are loaded at any point; training starts from random numbers.</p>
+
+        <h3>What we are trying to do</h3>
+        <p>Most explanations of LLMs name the parts: attention, embeddings,
+        temperature. This one measures them. Chapters 05 to 19 each make one
+        change against the same baseline (chapter 04: 14.6M parameters, 0.8665
+        validation bits per byte) and report what the change bought or cost. The
+        20 million training tokens, the held-out split, the harness and the
+        bits-per-byte metric stay fixed. Chapters 20 and 21 measure the data
+        pipeline and data size with counting models; chapters 23 to 29 measure
+        generation speed on the trained transformer. A chapter that makes the
+        model worse keeps its number in the ladder next to the winners, and a row
+        with no GPU run yet says so instead of guessing.</p>
+
+        <p>The book starts simpler than the transformer on purpose. Part 0 opens
+        with a uniform guess and a unigram count, adds a bigram table, then a
+        fixed-window MLP, then one attention head, before assembling the
+        transformer. Part 1 tries one architecture change at a time (weight tying,
+        RMSNorm, SwiGLU, RoPE, GQA and others). Part 2 changes training and data.
+        Part 3 speeds up generation with a KV cache, decoding rules and batching.
+        The goal is not a chatbot. It is a working mental model of what is inside
+        one, built from code you can read.</p>
+
+        <h3>Who it is for</h3>
+        <p>Readers who know some Python and are comfortable with basic algebra. No
+        machine learning background is assumed: every term (token, logit, softmax,
+        gradient, cache) is defined the first time it appears, and every tensor
+        shape and parameter count comes from the code in the repository. If you
+        have trained models before, read the chapters as measured ablations you
+        can rerun.</p>
+      </div>
+
+      <div class="intro-copy refs-block">
+        <h3>Where these facts come from</h3>
+        <ul class="refs">
+          <li>Vaswani et al., <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (2017): the transformer.</li>
+          <li>Radford et al., <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Language Models are Unsupervised Multitask Learners</a> (2019): GPT-2 and the byte-pair vocabulary.</li>
+          <li>Brown et al., <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a> (2020): GPT-3 at 175 billion parameters.</li>
+          <li>Kaplan et al., <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a> (2020): loss falls as a power law with size, data and compute.</li>
+          <li>Hoffmann et al., <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models</a> (2022): model size and training tokens should scale together.</li>
+          <li>Eldan and Li, <a href="https://arxiv.org/abs/2305.07759">TinyStories</a> (2023): tiny models learn coherent English on simple short stories.</li>
+        </ul>
+      </div>
     </section>
 
     <section class="book-section" id="ladder">
