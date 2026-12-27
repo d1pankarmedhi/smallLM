@@ -19,8 +19,9 @@ Five rules hold across every chapter:
    evaluation, generation benchmark and results logging live in
    `smalllm/core/`. A chapter supplies only its model file. A chapter folder
    stays readable on its own, about 100 to 250 lines.
-2. **One change per chapter.** Chapter N is chapter N-1 plus the smallest
-   diff that demonstrates one idea. The chapter page shows that diff.
+2. **One change per chapter.** Chapters 05 to 14 each differ from the
+   chapter 04 baseline by exactly one change, so each row isolates that
+   change. Chapter 15 stacks the winners. Every chapter page shows the diff.
 3. **Same budget for every comparison.** Same corpus, same token budget
    (steps x batch x context), same seed set, same held-out split. Changing
    the tokenizer is the one chapter allowed to break that, and it does so
@@ -69,7 +70,7 @@ designed to reveal, not a promised number.
 | 01 | `ch01_bigram` | A counting bigram table, no gradient descent | The simplest possible language model; cross-entropy in one lookup |
 | 02 | `ch02_mlp` | Embeddings plus a context window, concatenated into an MLP (Bengio 2003) | Learned embeddings; prediction from the last N tokens; why context is limited |
 | 03 | `ch03_attention` | Single-head self-attention with a causal mask | Content-dependent weighting; why attention replaced concatenation |
-| 04 | `ch04_transformer` | Multi-head, feed-forward, residual, LayerNorm, stacked blocks (the repo as it stands today) | The GPT-2 architecture end to end, and its KV cache |
+| 04 | `ch04_transformer` | Multi-head, feed-forward, residual, LayerNorm, stacked blocks (the repo as it stands today, with naive generation) | The GPT-2 architecture end to end; the KV cache arrives in chapter 23 |
 
 Baseline chapter 04 is the current repo code, ported into the new layout with
 its known bugs fixed (AMP clipping order, data split round trip, dataset

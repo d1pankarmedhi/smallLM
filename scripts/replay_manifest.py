@@ -1,0 +1,21 @@
+"""Chapter registry used by the results renderer and the docs.
+
+Each entry: number, folder id, short "what changes" for the master table,
+and the part it belongs to. Keep it in sync as chapters land.
+"""
+
+CHAPTERS = [
+    {"num": "00", "id": "ch00_metric", "part": "0", "change": "The instrument: tokenizer, split, bits per byte, uniform and unigram baselines"},
+    {"num": "01", "id": "ch01_bigram", "part": "0", "change": "Counting bigram table with backoff, no gradients"},
+    {"num": "02", "id": "ch02_mlp", "part": "0", "change": "Fixed-window MLP language model (Bengio 2003)"},
+    {"num": "03", "id": "ch03_attention", "part": "0", "change": "Single-head causal attention"},
+    {"num": "04", "id": "ch04_transformer", "part": "0", "change": "Transformer baseline: multi-head, residual, LayerNorm, 8 blocks"},
+    {"num": "05", "id": "ch05_tying", "part": "1", "change": "Weight tying between embedding and output head"},
+    {"num": "06", "id": "ch06_norm", "part": "1", "change": "RMSNorm instead of LayerNorm"},
+    {"num": "07", "id": "ch07_sdpa", "part": "1", "change": "Fused scaled dot-product attention"},
+    {"num": "08", "id": "ch08_swiglu", "part": "1", "change": "SwiGLU gated MLP, parameter matched"},
+    {"num": "09", "id": "ch09_rope", "part": "1", "change": "Rotary position embeddings (RoPE)"},
+    {"num": "10", "id": "ch10_alibi", "part": "1", "change": "ALiBi: distance penalty instead of position embeddings"},
+    {"num": "11", "id": "ch11_gqa", "part": "1", "change": "Grouped-query attention: 2 KV heads for 8 query heads"},
+    {"num": "12", "id": "ch12_shape", "part": "1", "change": "Deep and thin at the same parameter count (43 layers, width 96)"},
+]
