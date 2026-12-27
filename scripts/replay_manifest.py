@@ -29,4 +29,7 @@ CHAPTERS = [
     {"num": "24", "id": "ch24_static_cache", "part": "3", "change": "Static preallocated cache, no per-step torch.cat"},
     {"num": "25", "id": "ch25_last_logits", "part": "3", "change": "Output head on the last position only"},
     {"num": "26", "id": "ch26_sampling", "part": "3", "change": "Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop"},
+    {"num": "27", "id": "ch27_speculative", "part": "3", "change": "Prompt-lookup speculative decoding, lossless under greedy"},
+    {"num": "28", "id": "ch28_quantization", "part": "3", "change": "Weight-only int8 and int4 quantization, measured on BPB"},
+    {"num": "29", "id": "ch29_batching", "part": "3", "change": "Batched generation with per-row EOS stopping"},
 ]
