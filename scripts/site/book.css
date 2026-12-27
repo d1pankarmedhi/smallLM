@@ -195,7 +195,7 @@ summary {
 
 .main-column {
   min-width: 0;
-  padding: 8px 0 72px;
+  padding: 8px 0 0;
 }
 
 @media (min-width: 1060px) {
@@ -519,7 +519,6 @@ h1 {
 
 .pager-link.next {
   grid-column: 2;
-  text-align: right;
 }
 
 @media (max-width: 600px) {
@@ -529,7 +528,6 @@ h1 {
 
   .pager-link.next {
     grid-column: auto;
-    text-align: left;
   }
 }
 
@@ -881,16 +879,26 @@ h1 {
 
 .site-footer {
   border-top: 1px solid var(--rule);
-  padding: 26px 0 44px;
+  margin-top: 56px;
+  padding: 22px 0 48px;
   font-family: var(--sans);
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
 }
 
+.main-column > .site-footer {
+  max-width: var(--measure);
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .site-footer p {
   margin: 0 0 6px;
-  max-width: 78ch;
+}
+
+.site-footer a {
+  white-space: nowrap;
 }
 
 /* ---------- Mobile reading state ---------- */
@@ -944,6 +952,11 @@ h1 {
     grid-column: 2;
     justify-self: start;
     white-space: normal;
+  }
+
+  .site-footer {
+    margin-top: 40px;
+    padding-bottom: 36px;
   }
 }
 
