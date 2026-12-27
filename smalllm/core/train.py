@@ -23,6 +23,7 @@ from smalllm.core.config import TrainConfig
 from smalllm.core.data import Batcher, Corpus
 from smalllm.core.evaluate import eval_bpb
 from smalllm.core.generate import generate
+from smalllm.core.checkpoint import save_checkpoint
 from smalllm.core.metrics import uniform_bpb
 from smalllm.core.optim import build_optimizer, wsd_lambda
 from smalllm.core.tokenizer import Tokenizer
@@ -211,6 +212,7 @@ def train(
     out_path = os.path.join(run_dir, f"{chapter}_seed{cfg.seed}.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
+    save_checkpoint(model, os.path.join(run_dir, f"{chapter}_seed{cfg.seed}.pt"))
     log(f"wrote {out_path}")
     return result
 

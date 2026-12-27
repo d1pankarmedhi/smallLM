@@ -25,4 +25,8 @@ CHAPTERS = [
     {"num": "17", "id": "ch17_optimizer", "part": "2", "change": "Weight decay groups, then Muon (--set optimizer=muon)"},
     {"num": "18", "id": "ch18_precision", "part": "2", "change": "Fused qkv, fused AdamW, activation checkpointing, opt-in compile"},
     {"num": "19", "id": "ch19_batch", "part": "2", "change": "Gradient accumulation: effective batch 64 on the same token budget"},
+    {"num": "23", "id": "ch23_kv_cache", "part": "3", "change": "KV cache: prefill once, decode one token at a time"},
+    {"num": "24", "id": "ch24_static_cache", "part": "3", "change": "Static preallocated cache, no per-step torch.cat"},
+    {"num": "25", "id": "ch25_last_logits", "part": "3", "change": "Output head on the last position only"},
+    {"num": "26", "id": "ch26_sampling", "part": "3", "change": "Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop"},
 ]
