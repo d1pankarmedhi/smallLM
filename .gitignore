@@ -209,3 +209,4 @@ __marimo__/
 # smallLM 101 data cache and downloaded corpus
 data/cache/
 data/tinystories_valid.txt
+data/tokenizer_8k.json
