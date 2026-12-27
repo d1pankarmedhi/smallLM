@@ -1,0 +1,249 @@
+{
+  "chapter": "ch12_shape",
+  "seed": 1,
+  "params": 14545681,
+  "steps": 4882,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 4.27035,
+      "val_bpb": 1.50933,
+      "val_nats": 4.25812,
+      "perplexity": 70.677
+    },
+    {
+      "step": 400,
+      "train_loss": 3.72912,
+      "val_bpb": 1.37904,
+      "val_nats": 3.89054,
+      "perplexity": 48.937
+    },
+    {
+      "step": 600,
+      "train_loss": 3.45293,
+      "val_bpb": 1.25152,
+      "val_nats": 3.53079,
+      "perplexity": 34.151
+    },
+    {
+      "step": 800,
+      "train_loss": 3.37981,
+      "val_bpb": 1.16327,
+      "val_nats": 3.2818,
+      "perplexity": 26.624
+    },
+    {
+      "step": 1000,
+      "train_loss": 3.24871,
+      "val_bpb": 1.10347,
+      "val_nats": 3.11311,
+      "perplexity": 22.491
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.92054,
+      "val_bpb": 1.05985,
+      "val_nats": 2.99004,
+      "perplexity": 19.886
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.75395,
+      "val_bpb": 1.01917,
+      "val_nats": 2.87528,
+      "perplexity": 17.73
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.61791,
+      "val_bpb": 0.98884,
+      "val_nats": 2.7897,
+      "perplexity": 16.276
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.62,
+      "val_bpb": 0.96229,
+      "val_nats": 2.7148,
+      "perplexity": 15.102
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.65233,
+      "val_bpb": 0.941,
+      "val_nats": 2.65475,
+      "perplexity": 14.221
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.54115,
+      "val_bpb": 0.92322,
+      "val_nats": 2.60459,
+      "perplexity": 13.526
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.39898,
+      "val_bpb": 0.90725,
+      "val_nats": 2.55953,
+      "perplexity": 12.93
+    },
+    {
+      "step": 2600,
+      "train_loss": 2.40036,
+      "val_bpb": 0.89011,
+      "val_nats": 2.51117,
+      "perplexity": 12.319
+    },
+    {
+      "step": 2800,
+      "train_loss": 2.39101,
+      "val_bpb": 0.87984,
+      "val_nats": 2.48221,
+      "perplexity": 11.968
+    },
+    {
+      "step": 3000,
+      "train_loss": 2.31789,
+      "val_bpb": 0.86724,
+      "val_nats": 2.44665,
+      "perplexity": 11.55
+    },
+    {
+      "step": 3200,
+      "train_loss": 2.47714,
+      "val_bpb": 0.85754,
+      "val_nats": 2.4193,
+      "perplexity": 11.238
+    },
+    {
+      "step": 3400,
+      "train_loss": 2.40235,
+      "val_bpb": 0.84843,
+      "val_nats": 2.39358,
+      "perplexity": 10.953
+    },
+    {
+      "step": 3600,
+      "train_loss": 2.39422,
+      "val_bpb": 0.84149,
+      "val_nats": 2.37401,
+      "perplexity": 10.74
+    },
+    {
+      "step": 3800,
+      "train_loss": 2.37172,
+      "val_bpb": 0.83315,
+      "val_nats": 2.35047,
+      "perplexity": 10.491
+    },
+    {
+      "step": 4000,
+      "train_loss": 2.28989,
+      "val_bpb": 0.82986,
+      "val_nats": 2.34121,
+      "perplexity": 10.394
+    },
+    {
+      "step": 4200,
+      "train_loss": 2.14222,
+      "val_bpb": 0.8222,
+      "val_nats": 2.31959,
+      "perplexity": 10.171
+    },
+    {
+      "step": 4400,
+      "train_loss": 2.16041,
+      "val_bpb": 0.81871,
+      "val_nats": 2.30974,
+      "perplexity": 10.072
+    },
+    {
+      "step": 4600,
+      "train_loss": 2.22683,
+      "val_bpb": 0.81599,
+      "val_nats": 2.30206,
+      "perplexity": 9.995
+    },
+    {
+      "step": 4800,
+      "train_loss": 2.14214,
+      "val_bpb": 0.81253,
+      "val_nats": 2.2923,
+      "perplexity": 9.898
+    },
+    {
+      "step": 4882,
+      "train_loss": 2.14807,
+      "val_bpb": 0.81124,
+      "val_nats": 2.28865,
+      "perplexity": 9.862
+    }
+  ],
+  "final": {
+    "val_bpb": 0.81124,
+    "perplexity": 9.862,
+    "val_nats": 2.28865
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 2035.82,
+  "train_tokens_per_s": 9822.4,
+  "peak_memory_mb": 7964.0,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 8,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "optimizer": "adamw",
+    "muon_lr": 0.02,
+    "no_decay_1d": false,
+    "fused_adamw": false,
+    "schedule": "cosine",
+    "wsd_decay_frac": 0.2,
+    "grad_accum": 1,
+    "compile": false,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 96,
+    "n_head": 8,
+    "n_layer": 43,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little tiger. The lion was very small. He liked to swim and play all day. One day, the lion saw a big red ball in the sky.\nThe green lion said, \"Hi, big bear! What is your ball?\" The lion said, \"I am worried because I should have a new friend.\" The blueo wanted to help the red ball. He took some blue ball to his friend, the small cat.\nThe red lion said, \"Don"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran away and got hurt. He pushed the little dog out of the bush and hoop to her.\nThe small bird flew away and helped him open the woods. The little dog was so scared that he had to save his magic bird.\nThe little bird was so scared, he realized he should never be too scared.\nThe little bird was scared and slowly followed. The little bird flew away in the forest. The little bird was very happy, but he was not so nice and wanted to"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily and her mom went to the beach. They saw a big hill and wanted to touch it. They went up the hill and went up and down. They saw a big rock and ran fast down. They were very shocked.\nSuddenly, a big wind blew and it blew all the he climbed up. The kite started to burn and it saved and faster. Lily and her mom were scared.\n\"Mom, dad, help me!\" Lily said, eyes. Mom smiled and said, \""
+    }
+  ],
+  "timestamp": "2026-12-27 09:11:57"
+}
