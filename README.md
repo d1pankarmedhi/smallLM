@@ -1,8 +1,14 @@
-# smallLM
+<div align="center">
+<h1>smallLM</h1>
+<p>A GPT-style language model small enough to read in one sitting, with a KV
+cache that makes generation faster by not recomputing what it already knows.</p>
 
-A GPT-style language model small enough to read in one sitting, with a
-KV cache that makes generation faster by not recomputing what it already
-knows.
+<img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10 or newer">
+<img src="https://img.shields.io/badge/PyTorch-2.7.1-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch 2.7.1">
+<img src="https://img.shields.io/badge/parameters-14.6M-informational" alt="14.6M parameters in the default config">
+<img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+
+</div>
 
 The default configuration is about 14.6M parameters. It trains on a single
 plain-text file, generates tokens one at a time, and ships a benchmark script
@@ -20,7 +26,12 @@ Nothing more than this: given some tokens of text, predict the next one.
 
 Everything in the repository exists to make that prediction efficient and
 correct. Once you accept that one sentence, the rest of the architecture is
-bookkeeping.
+bookkeeping. Here is the whole stack on one page before we walk through it:
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/271fe3e1-07cb-4cbd-a3ea-1f3d32d7d2d3" width="380" alt="Architecture diagram: tokenized input feeds token and positional embeddings, then stacked blocks of layer norm, multi-head attention with a residual add, layer norm and MLP with a residual add, then a final layer norm and LM head that produce the output.">
+</p>
+<p align="center"><sub>One transformer block, repeated <code>n_layer</code> times. Each sublayer is wrapped in a residual connection.</sub></p>
 
 ### 1. Text becomes tokens
 
@@ -31,11 +42,19 @@ words break into pieces, and nothing is ever out of vocabulary. The table has
 50,257 entries, and the last one is `<|endoftext|>`.
 
 The wrapper exposes three things: `encode(text) -> list[int]`,
-`decode(tokens) -> str`, and `vocab_size` (50257). Run them interactively to
-see how a sentence splits; the split points are the merged byte pairs.
+`decode(tokens) -> str`, and `vocab_size` (50257). The tokenizer is not
+learned here. It is the GPT-2 vocabulary, loaded as a fixed lookup so the
+training code only ever deals with integers.
 
-The tokenizer is not learned here. It is the GPT-2 vocabulary, loaded as a
-fixed lookup so the training code only ever deals with integers.
+The flow through the model looks like this:
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/dbcad90f-0d78-4407-a48d-4973027fb9b2" width="520" alt="Tokenizer diagram: the sentence enjoyment of the long, sunny days. goes through a BPE tokenizer into eight tokens and eight token ids, which become token embeddings summed with positional embeddings of the same shape.">
+</p>
+<p align="center"><sub>A sentence, its BPE tokens, their ids, and the embedding tensor shapes. The diagram uses the 768-wide configuration from the <a href="#benchmark">benchmark</a>; the default config uses 128.</sub></p>
+
+That is the whole input side. Eight tokens in, eight 768-wide vectors out,
+for a batch of one. In the default configuration those vectors are 128 wide.
 
 ### 2. Tokens become a training signal
 
@@ -205,6 +224,17 @@ query at row `T-1` may attend to the whole cache.
    more room. The code rebuilds it from the last `context_size` tokens with a
    fresh prefill. That keeps the answer correct at the cost of one full pass
    per 512 generated tokens.
+
+```
+step 0   prefill   project [t0 t1 t2 t3]        cache = 4    emit t4
+step 1   decode    project [t4]                 cache = 5    emit t5
+step 2   decode    project [t5]                 cache = 6    emit t6
+...
+step N   roll      project last context_size    cache = 512  rebuild
+```
+
+The middle column is what gets sent through the projections at each step. The
+past tokens stay in the cache and are never projected again.
 
 ### Why it is faster
 
