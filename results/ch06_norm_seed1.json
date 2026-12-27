@@ -1,0 +1,157 @@
+{
+  "chapter": "ch06_norm",
+  "seed": 1,
+  "params": 14562769,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.96644,
+      "val_bpb": 1.40918,
+      "val_nats": 3.97557,
+      "perplexity": 53.28
+    },
+    {
+      "step": 400,
+      "train_loss": 3.46933,
+      "val_bpb": 1.24835,
+      "val_nats": 3.52183,
+      "perplexity": 33.846
+    },
+    {
+      "step": 600,
+      "train_loss": 3.24412,
+      "val_bpb": 1.13577,
+      "val_nats": 3.20423,
+      "perplexity": 24.636
+    },
+    {
+      "step": 800,
+      "train_loss": 2.86765,
+      "val_bpb": 1.05161,
+      "val_nats": 2.96678,
+      "perplexity": 19.429
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.83836,
+      "val_bpb": 0.99922,
+      "val_nats": 2.81901,
+      "perplexity": 16.76
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.68706,
+      "val_bpb": 0.96048,
+      "val_nats": 2.7097,
+      "perplexity": 15.025
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.59187,
+      "val_bpb": 0.93292,
+      "val_nats": 2.63195,
+      "perplexity": 13.901
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.57634,
+      "val_bpb": 0.91242,
+      "val_nats": 2.57412,
+      "perplexity": 13.12
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.55517,
+      "val_bpb": 0.89606,
+      "val_nats": 2.52795,
+      "perplexity": 12.528
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.41774,
+      "val_bpb": 0.88514,
+      "val_nats": 2.49715,
+      "perplexity": 12.148
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.47796,
+      "val_bpb": 0.87473,
+      "val_nats": 2.46779,
+      "perplexity": 11.796
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.50117,
+      "val_bpb": 0.86959,
+      "val_nats": 2.4533,
+      "perplexity": 11.627
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.3363,
+      "val_bpb": 0.86813,
+      "val_nats": 2.44917,
+      "perplexity": 11.579
+    }
+  ],
+  "final": {
+    "val_bpb": 0.86813,
+    "perplexity": 11.579,
+    "val_nats": 2.44917
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 570.98,
+  "train_tokens_per_s": 35021.5,
+  "peak_memory_mb": 7055.0,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Lily. She had a funny hat that she loved to play with her friends. They would play tag, jump, and having fun.\nOne day, Lily and her mom went to the park. Lily saw a big box in the park. She wanted to see what was inside. Her mom told her to show her a big boy named Tim. Tom said, \"Tim, you can you both play with the toys? You will have fun!\"\nLily"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran away and ran away. He pushed the cat up and jumped out of his hoop.\nAfter a while, the little bird was gone. He was happy to have found a fun day at the park. When he flew home, he gave it back to his friends. The little fish felt proud of the little fish and they all loved it. From that day on, the little fish were the best friends.\n<|endoftext|>"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily ran and walked. The cat was very hungry. They looked out a small cat with a ball. They wanted to open the ball.\nLily and the dog were scared. They looked at the ball and ran to the cat. They was very surprised. They wanted to sit and play. The cat did not know what to do.\nLily said, \"I don't know. Let's play with it.\" They had an idea. They picked up some food and started to play."
+    }
+  ],
+  "timestamp": "2026-12-27 06:02:50"
+}

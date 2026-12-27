@@ -1,0 +1,157 @@
+{
+  "chapter": "ch05_tying",
+  "seed": 1,
+  "params": 8081792,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 4.05632,
+      "val_bpb": 1.43695,
+      "val_nats": 4.05393,
+      "perplexity": 57.623
+    },
+    {
+      "step": 400,
+      "train_loss": 3.46916,
+      "val_bpb": 1.24669,
+      "val_nats": 3.51717,
+      "perplexity": 33.689
+    },
+    {
+      "step": 600,
+      "train_loss": 3.22677,
+      "val_bpb": 1.12057,
+      "val_nats": 3.16136,
+      "perplexity": 23.603
+    },
+    {
+      "step": 800,
+      "train_loss": 2.858,
+      "val_bpb": 1.04281,
+      "val_nats": 2.94198,
+      "perplexity": 18.953
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.82766,
+      "val_bpb": 0.99099,
+      "val_nats": 2.79578,
+      "perplexity": 16.375
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.6867,
+      "val_bpb": 0.95409,
+      "val_nats": 2.69169,
+      "perplexity": 14.757
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.59435,
+      "val_bpb": 0.92529,
+      "val_nats": 2.61044,
+      "perplexity": 13.605
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.55061,
+      "val_bpb": 0.90222,
+      "val_nats": 2.54534,
+      "perplexity": 12.748
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.5419,
+      "val_bpb": 0.88513,
+      "val_nats": 2.49713,
+      "perplexity": 12.148
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.40792,
+      "val_bpb": 0.87419,
+      "val_nats": 2.46625,
+      "perplexity": 11.778
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.47103,
+      "val_bpb": 0.86398,
+      "val_nats": 2.43745,
+      "perplexity": 11.444
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.50044,
+      "val_bpb": 0.85814,
+      "val_nats": 2.42097,
+      "perplexity": 11.257
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.3343,
+      "val_bpb": 0.85715,
+      "val_nats": 2.41818,
+      "perplexity": 11.225
+    }
+  ],
+  "final": {
+    "val_bpb": 0.85715,
+    "perplexity": 11.225,
+    "val_nats": 2.41818
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 533.81,
+  "train_tokens_per_s": 37460.5,
+  "peak_memory_mb": 6911.5,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little tiger named Tom. Tom had a funny hat that he loved to play with his friends. They played together every day long. Tom's family had lots of fun all the time he found his toys and toys.\nOne day, Tom had an idea. He said, \"Let's go see if we can try it together.\" Tom nodded and said, \"Yes, I will help you, let's both play together. They are very happy!\"\nTom and their family"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog ran away and could not. He pushed the cat up and jumped. The cat was scared.\nTim found the ball too. The dog was sad. He tried to get the ball back. But the cat was gone! The dog was just scared. Tim was very scared. He thought for a moment and helped him.\nThe dog came to the cat and picked up the dog. The dog was happy. Tim and the dog became friends. They played together in the park. The cat was"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily and Tom were playing outside. They were having a lotion. Lily was very happy that they couldn't wait to have more.\nLily said, \"Let's go go get out!\" She said, \"Yes, let's go to the park now.\" They walked and walked, \"Yes, let's go!\" Lily was happy and found a new toy. They went inside the park with their toys, and Lily agreed to play a fun day, happy day.\n<|endoftext|>"
+    }
+  ],
+  "timestamp": "2026-12-27 05:53:11"
+}

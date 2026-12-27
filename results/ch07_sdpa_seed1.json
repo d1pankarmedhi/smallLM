@@ -1,0 +1,157 @@
+{
+  "chapter": "ch07_sdpa",
+  "seed": 1,
+  "params": 14564945,
+  "steps": 2441,
+  "tokens_seen": 19996672,
+  "eval": [
+    {
+      "step": 200,
+      "train_loss": 3.96358,
+      "val_bpb": 1.40698,
+      "val_nats": 3.96938,
+      "perplexity": 52.952
+    },
+    {
+      "step": 400,
+      "train_loss": 3.46443,
+      "val_bpb": 1.24814,
+      "val_nats": 3.52125,
+      "perplexity": 33.827
+    },
+    {
+      "step": 600,
+      "train_loss": 3.25013,
+      "val_bpb": 1.13678,
+      "val_nats": 3.20707,
+      "perplexity": 24.707
+    },
+    {
+      "step": 800,
+      "train_loss": 2.86203,
+      "val_bpb": 1.05426,
+      "val_nats": 2.97427,
+      "perplexity": 19.575
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.85063,
+      "val_bpb": 1.00212,
+      "val_nats": 2.82718,
+      "perplexity": 16.898
+    },
+    {
+      "step": 1200,
+      "train_loss": 2.70516,
+      "val_bpb": 0.96213,
+      "val_nats": 2.71437,
+      "perplexity": 15.095
+    },
+    {
+      "step": 1400,
+      "train_loss": 2.59282,
+      "val_bpb": 0.9332,
+      "val_nats": 2.63275,
+      "perplexity": 13.912
+    },
+    {
+      "step": 1600,
+      "train_loss": 2.56227,
+      "val_bpb": 0.9105,
+      "val_nats": 2.56871,
+      "perplexity": 13.049
+    },
+    {
+      "step": 1800,
+      "train_loss": 2.54533,
+      "val_bpb": 0.89427,
+      "val_nats": 2.52292,
+      "perplexity": 12.465
+    },
+    {
+      "step": 2000,
+      "train_loss": 2.42677,
+      "val_bpb": 0.88151,
+      "val_nats": 2.48692,
+      "perplexity": 12.024
+    },
+    {
+      "step": 2200,
+      "train_loss": 2.45638,
+      "val_bpb": 0.87238,
+      "val_nats": 2.46116,
+      "perplexity": 11.718
+    },
+    {
+      "step": 2400,
+      "train_loss": 2.50621,
+      "val_bpb": 0.86641,
+      "val_nats": 2.4443,
+      "perplexity": 11.523
+    },
+    {
+      "step": 2441,
+      "train_loss": 2.34107,
+      "val_bpb": 0.86524,
+      "val_nats": 2.44102,
+      "perplexity": 11.485
+    }
+  ],
+  "final": {
+    "val_bpb": 0.86524,
+    "perplexity": 11.485,
+    "val_nats": 2.44102
+  },
+  "uniform_bpb": 3.837,
+  "bytes_per_token": 4.0701,
+  "wall_time_s": 315.78,
+  "train_tokens_per_s": 63324.7,
+  "peak_memory_mb": 5684.0,
+  "device": "Tesla T4",
+  "config": {
+    "corpus_path": "data/tinystories_valid.txt",
+    "val_frac": 0.05,
+    "cache_dir": "data/cache",
+    "tokenizer_path": "",
+    "batch_size": 16,
+    "budget_tokens": 20000000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_steps": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_every": 200,
+    "eval_chunks": 64,
+    "seed": 1,
+    "device": "cuda",
+    "results_dir": "results",
+    "sample_tokens": 100,
+    "sample_temperature": 0.8,
+    "sample_prompts": [
+      "Once upon a time",
+      "The little dog",
+      "One day, Lily"
+    ],
+    "vocab_size": 50257,
+    "context_size": 512,
+    "n_embd": 128,
+    "n_head": 8,
+    "n_layer": 8,
+    "dropout": 0.1
+  },
+  "samples": [
+    {
+      "prompt": "Once upon a time",
+      "text": "Once upon a time, there was a little girl named Lily. She had a funny hat that she loved to play with her toys. They would run and watch everything together.\nOne day, Lily saw a big box in her room. She wanted to try it, but it was too high in. Lily thought of a plan. She had a big box that looked like a dog with a dog named Max. Max was a nice dog who lived in the trees.\nLily said, \"Look, Spot!"
+    },
+    {
+      "prompt": "The little dog",
+      "text": "The little dog was very happy and said, \"I can help you find a new friend.\"\nSo her friend's mom said, \"Yes, Tim. Let's go!\" They went to the store together. When they got home, they saw a new house in the park. Tim was so happy to have the surprise for him.\nThe next day, Tim and his friends decided to go home. They saw a big tree with a big tree. The tree was not a big, but it wanted to"
+    },
+    {
+      "prompt": "One day, Lily",
+      "text": "One day, Lily and Tom met a cat named Max. They played together every day.\nOne day, Lily and Spot were playing in the kitchen. They saw many toys on the floor. They wanted to eat the cake! But they could not eat the cake. Lily wanted to touch the cake. They climbed the oven and opened. The cake was very fast. Lily and Max were very happy.\nLily and Max decided to play with the cake. They were very happy. Lily and Max played together all"
+    }
+  ],
+  "timestamp": "2026-12-27 06:08:53"
+}

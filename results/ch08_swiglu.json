@@ -1,0 +1,18 @@
+{
+  "chapter": "ch08_swiglu",
+  "seeds": [
+    1
+  ],
+  "params": 14568017,
+  "uniform_bpb": 3.837,
+  "val_bpb_runs": [
+    0.8379
+  ],
+  "val_bpb_mean": 0.8379,
+  "val_bpb_std": 0.0,
+  "wall_time_s_mean": 562.2,
+  "train_tokens_per_s_mean": 35567.3,
+  "peak_memory_mb": 7111.9,
+  "device": "Tesla T4",
+  "tokens_seen": 19996672
+}
