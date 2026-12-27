@@ -2,8 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch09_rope.html)
 
-**Question:** Does position have to be a learned vector added to the input?
-
 ## First principles
 
 Tokens arrive as integers with no order. The embedding table gives a token id

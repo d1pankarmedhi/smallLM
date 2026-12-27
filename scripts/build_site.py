@@ -82,9 +82,6 @@ def render_markdown(md_text):
         md_text,
         extensions=["tables", "fenced_code", "sane_lists"],
     )
-    html_text = html_text.replace(
-        "<p><strong>Question:</strong>", '<p class="question"><strong>Question:</strong>', 1
-    )
     html_text = re.sub(
         r"<table>.*?</table>",
         lambda m: (
@@ -120,16 +117,11 @@ def load_chapters():
             skip_blank = False
             body_lines.append(line)
         body_md = "\n".join(body_lines).strip() + "\n"
-        question = ""
-        m = re.search(r"\*\*Question:\*\*\s*(.+?)(?:\n\n|\n##|\Z)", body_md, re.DOTALL)
-        if m:
-            question = " ".join(m.group(1).split())
         chapters.append(
             {
                 **entry,
                 "title": title,
                 "body_html": render_markdown(body_md),
-                "question": question,
                 "result": load_result(RESULTS, entry["id"]),
             }
         )
@@ -191,7 +183,7 @@ def chapter_page(ch, index, chapters, css_href="../assets/book.css"):
     part_title = PARTS[ch["part"]]
     result = ch["result"]
     measured = result is not None and result.get("val_bpb_mean") is not None
-    description = ch["question"] or ch["change"]
+    description = ch["change"]
     description = description[:157] + "..." if len(description) > 160 else description
     prev_ch = chapters[index - 1] if index > 0 else None
     next_ch = chapters[index + 1] if index + 1 < len(chapters) else None
@@ -380,9 +372,9 @@ def index_page(chapters, css_href="assets/book.css"):
       <h2>How to read a chapter</h2>
       <div class="reading-grid">
         <div>
-          <h3>The question</h3>
-          <p>Every chapter opens with one problem, stated before any jargon. Your job is to know what
-          question the chapter is answering before reading the answer.</p>
+          <h3>The figure</h3>
+          <p>Every chapter opens with one diagram of its change. The input enters at the left and
+          the measured result leaves at the right, so you can see the shape of the idea before the prose.</p>
         </div>
         <div>
           <h3>First principles</h3>

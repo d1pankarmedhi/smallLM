@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch26_sampling.html)
 
-**Question:** The model's logits are fixed, but the text you get out of them
-depends on how you turn logits into tokens. Which knobs exist, and what does
-each one do?
-
 ## First principles
 
 After a forward pass the model gives one logit vector per row, of shape

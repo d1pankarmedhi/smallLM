@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch04_transformer.html)
 
-**Question:** What does a complete small GPT-2 look like, and what does it
-score?
-
 ## First principles
 
 The transformer baseline adds what chapter 03 left out: residuals,

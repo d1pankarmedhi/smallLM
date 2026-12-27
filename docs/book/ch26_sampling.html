@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 26: Decoding strategies - smallLM 101</title>
-  <meta name="description" content="The model&#x27;s logits are fixed, but the text you get out of them depends on how you turn logits into tokens. Which knobs exist, and what does each one do?">
+  <meta name="description" content="Decoding controls: temperature, top-k, top-p, repetition penalty, EOS stop">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -177,9 +177,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> The model's logits are fixed, but the text you get out of them
-depends on how you turn logits into tokens. Which knobs exist, and what does
-each one do?</p>
 <h2>First principles</h2>
 <p>After a forward pass the model gives one logit vector per row, of shape
 <code>(B, 50257)</code>. A logit is a raw score; softmax turns a row into probabilities

@@ -341,21 +341,6 @@ h1 {
   margin: 0 0 1.1em;
 }
 
-.prose p.question {
-  font-size: 1.22em;
-  line-height: 1.5;
-  margin-bottom: 1.4em;
-}
-
-.prose p.question strong {
-  display: block;
-  font-family: var(--sans);
-  font-size: 0.7em;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-
 .prose h2 {
   margin: 2.3em 0 0.6em;
   font-family: var(--serif-display);

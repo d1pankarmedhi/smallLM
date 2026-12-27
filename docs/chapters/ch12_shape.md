@@ -2,8 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch12_shape.html)
 
-**Question:** At a fixed parameter count, is it better to be wide or deep?
-
 ## First principles
 
 A transformer's shape is set by two numbers: width `n_embd`, how many numbers

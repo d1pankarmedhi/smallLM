@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 16: Initialization and learning-rate schedule - smallLM 101</title>
-  <meta name="description" content="With the architecture and the data fixed, how much of the final score comes from initialization and from the shape of the learning-rate curve?">
+  <meta name="description" content="Scaled residual init, shorter warmup, cosine vs WSD">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,8 +165,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> With the architecture and the data fixed, how much of the final
-score comes from initialization and from the shape of the learning-rate curve?</p>
 <h2>First principles</h2>
 <p>Chapter 04's block computes <code>x = x + attn(ln1(x))</code> and then
 <code>x = x + mlp(ln2(x))</code>. The vector <code>x</code>, shape <code>(B, T, 128)</code>, is the residual

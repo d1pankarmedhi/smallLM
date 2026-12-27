@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 02: The fixed-window MLP - smallLM 101</title>
-  <meta name="description" content="Can a neural network predict the next token from a fixed window of previous tokens, with no attention at all?">
+  <meta name="description" content="Fixed-window MLP language model (Bengio 2003)">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,8 +168,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Can a neural network predict the next token from a fixed window
-of previous tokens, with no attention at all?</p>
 <h2>First principles</h2>
 <p>A chapter 01 bigram looks at one previous token. To use more history, feed a
 fixed window of <code>context_size = 64</code> previous tokens into a neural network.

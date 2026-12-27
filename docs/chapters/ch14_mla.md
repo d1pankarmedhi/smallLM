@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch14_mla.html)
 
-**Question:** Once attention keys and values are cached (chapter 23), the
-cache stores K and V for every head of every token: 2 * n_embd = 256 numbers
-per token per layer with the default config. How far can that be compressed?
-
 ## First principles
 
 In chapter 04 attention, each token is a 128-number vector. Three learned

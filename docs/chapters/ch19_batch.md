@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch19_batch.html)
 
-**Question:** A larger batch is often wanted for stability, but memory decides
-how many rows fit in one forward pass. How do you get a big batch on a small
-GPU, and what does it cost in quality if the learning rate is not adjusted?
-
 ## First principles
 
 A batch is the set of rows in one forward pass. With `batch_size = 16` and

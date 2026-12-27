@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch27_speculative.html)
 
-**Question:** One forward pass per new token leaves the GPU underused. Can a
-cheap guess about the next few tokens let us verify several tokens in one
-forward pass without changing the output?
-
 ## First principles
 
 Generation is autoregressive. For one row, the model reads up to 512 token

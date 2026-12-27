@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch02_mlp.html)
 
-**Question:** Can a neural network predict the next token from a fixed window
-of previous tokens, with no attention at all?
-
 ## First principles
 
 A chapter 01 bigram looks at one previous token. To use more history, feed a

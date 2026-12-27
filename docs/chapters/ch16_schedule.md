@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch16_schedule.html)
 
-**Question:** With the architecture and the data fixed, how much of the final
-score comes from initialization and from the shape of the learning-rate curve?
-
 ## First principles
 
 Chapter 04's block computes `x = x + attn(ln1(x))` and then

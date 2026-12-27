@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch10_alibi.html)
 
-**Question:** Can a fixed distance penalty replace learned position
-embeddings entirely?
-
 ## First principles
 
 Tokens arrive as integers with no order. Token embeddings map each id to a

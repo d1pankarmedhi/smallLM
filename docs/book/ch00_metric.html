@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 00: The instrument - smallLM 101</title>
-  <meta name="description" content="Before any model: what exactly are we measuring, and what does a trivial guess score?">
+  <meta name="description" content="The instrument: tokenizer, split, bits per byte, uniform and unigram baselines">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -169,8 +169,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Before any model: what exactly are we measuring, and what does a
-trivial guess score?</p>
 <h2>First principles</h2>
 <p>A language model assigns a probability to the next token given the tokens
 before it. A token is one integer id from the fixed vocabulary; this project

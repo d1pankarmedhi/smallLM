@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 17b: Muon optimizer - smallLM 101</title>
-  <meta name="description" content="AdamW updates each weight independently. Can a different update rule train the same chapter 17 model better at the same token budget?">
+  <meta name="description" content="Muon optimizer for hidden matrices (AdamW for embedding/head)">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,8 +172,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> AdamW updates each weight independently. Can a different update
-rule train the same chapter 17 model better at the same token budget?</p>
 <h2>First principles</h2>
 <p>A 2-D weight matrix <code>W</code> of shape <code>(d_out, d_in)</code> acts as a linear map: it takes
 an input vector <code>x</code> of length <code>d_in</code> and produces <code>W x</code> of length <code>d_out</code>; its

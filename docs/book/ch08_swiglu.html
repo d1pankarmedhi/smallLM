@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 08: SwiGLU - smallLM 101</title>
-  <meta name="description" content="Can a gated MLP beat a plain ReLU MLP at the same parameter count?">
+  <meta name="description" content="SwiGLU gated MLP, parameter matched">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,8 +170,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Can a gated MLP beat a plain ReLU MLP at the same parameter
-count?</p>
 <h2>First principles</h2>
 <p>A transformer block has two parts: attention mixes information across
 positions, and a feed-forward network (MLP) transforms each position on its

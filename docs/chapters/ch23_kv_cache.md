@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch23_kv_cache.html)
 
-**Question:** Generation in chapters 04 to 19 is naive: for every new token the
-whole window is run through the model again. Which part is repeated?
-
 ## First principles
 
 Generation predicts one token at a time. The model takes ids (B, T), T at most

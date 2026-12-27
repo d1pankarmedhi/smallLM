@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 12: Width versus depth - smallLM 101</title>
-  <meta name="description" content="At a fixed parameter count, is it better to be wide or deep?">
+  <meta name="description" content="Deep and thin at the same parameter count (43 layers, width 96)">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,7 +162,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> At a fixed parameter count, is it better to be wide or deep?</p>
 <h2>First principles</h2>
 <p>A transformer's shape is set by two numbers: width <code>n_embd</code>, how many numbers
 represent each token in the residual stream, and depth <code>n_layer</code>, how many

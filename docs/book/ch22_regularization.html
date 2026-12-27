@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 22: Dropout and weight decay - smallLM 101</title>
-  <meta name="description" content="With 5.2M training tokens and 14.6M parameters, does the model overfit, and do the standard regularizers actually change the held-out score?">
+  <meta name="description" content="Dropout and weight decay sweep via config overrides">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,8 +173,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> With 5.2M training tokens and 14.6M parameters, does the model
-overfit, and do the standard regularizers actually change the held-out score?</p>
 <h2>First principles</h2>
 <p>Overfitting is when training loss keeps falling while held-out loss stops
 improving. The model is chapter 04's transformer: <code>vocab_size = 50257</code>,

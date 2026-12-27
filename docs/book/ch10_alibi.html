@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 10: ALiBi - smallLM 101</title>
-  <meta name="description" content="Can a fixed distance penalty replace learned position embeddings entirely?">
+  <meta name="description" content="ALiBi: distance penalty instead of position embeddings">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -175,8 +175,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Can a fixed distance penalty replace learned position
-embeddings entirely?</p>
 <h2>First principles</h2>
 <p>Tokens arrive as integers with no order. Token embeddings map each id to a
 128-number vector, and attention mixes vectors across positions. A dot product

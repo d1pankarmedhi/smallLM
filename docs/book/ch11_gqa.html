@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 11: Grouped-query attention (GQA) - smallLM 101</title>
-  <meta name="description" content="Does every query head need its own key and value head?">
+  <meta name="description" content="Grouped-query attention: 2 KV heads for 8 query heads">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -175,7 +175,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Does every query head need its own key and value head?</p>
 <h2>First principles</h2>
 <p>Multi-head attention in chapter 04 runs 8 heads in parallel on the 128-wide
 vector. Each head has its own query, key and value projection of width 16

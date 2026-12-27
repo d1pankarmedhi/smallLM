@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch01_bigram.html)
 
-**Question:** What is the simplest model that learns anything from data at
-all?
-
 ## First principles
 
 A token is one integer id from the 50,257-token GPT-2 vocabulary. A language

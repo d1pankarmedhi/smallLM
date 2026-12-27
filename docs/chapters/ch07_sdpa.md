@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch07_sdpa.html)
 
-**Question:** The attention math is unchanged. Can a fused kernel do the same
-work faster?
-
 ## First principles
 
 A token is one integer from the vocabulary (50,257 entries), and an

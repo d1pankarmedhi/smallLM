@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 29: Batched generation - smallLM 101</title>
-  <meta name="description" content="Generating one sequence at a time leaves most of the GPU idle. What happens to latency and throughput when B rows decode together, and what do you do when ro...">
+  <meta name="description" content="Batched generation with per-row EOS stopping">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,9 +170,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Generating one sequence at a time leaves most of the GPU idle.
-What happens to latency and throughput when B rows decode together, and what
-do you do when rows finish early?</p>
 <h2>First principles</h2>
 <p>The model has 14,564,945 parameters and a window of 512 tokens. <code>generate</code>
 receives <code>idx</code> of shape <code>(B, T0)</code>: B rows and prompt length T0.

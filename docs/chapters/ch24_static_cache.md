@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch24_static_cache.html)
 
-**Question:** The chapter 23 cache grows with `torch.cat` on every decode
-step, so each step allocates a new tensor and copies the whole history in.
-What does that cost?
-
 ## First principles
 
 Chapter 23's cache holds keys and values shaped (B, n_head, S, head_dim), with

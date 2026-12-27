@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch17_muon.html)
 
-**Question:** AdamW updates each weight independently. Can a different update
-rule train the same chapter 17 model better at the same token budget?
-
 ## First principles
 
 A 2-D weight matrix `W` of shape `(d_out, d_in)` acts as a linear map: it takes

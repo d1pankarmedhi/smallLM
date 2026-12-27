@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 23: The KV cache - smallLM 101</title>
-  <meta name="description" content="Generation in chapters 04 to 19 is naive: for every new token the whole window is run through the model again. Which part is repeated?">
+  <meta name="description" content="KV cache: prefill once, decode one token at a time">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -175,8 +175,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Generation in chapters 04 to 19 is naive: for every new token the
-whole window is run through the model again. Which part is repeated?</p>
 <h2>First principles</h2>
 <p>Generation predicts one token at a time. The model takes ids (B, T), T at most
 <code>context_size = 512</code>, and embeds them to (B, T, 128). Each of 8 blocks computes

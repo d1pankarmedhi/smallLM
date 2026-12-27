@@ -2,10 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch25_last_logits.html)
 
-**Question:** In the naive generation loop the model projects all T positions
-through the output head and then throws away every row except the last one.
-How much work is that, and which part of the model is doing it?
-
 ## First principles
 
 A token is an integer id from the 50257-token vocabulary. An embedding turns

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 27: Prompt-lookup speculative decoding - smallLM 101</title>
-  <meta name="description" content="One forward pass per new token leaves the GPU underused. Can a cheap guess about the next few tokens let us verify several tokens in one forward pass without...">
+  <meta name="description" content="Prompt-lookup speculative decoding, lossless under greedy">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,9 +170,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> One forward pass per new token leaves the GPU underused. Can a
-cheap guess about the next few tokens let us verify several tokens in one
-forward pass without changing the output?</p>
 <h2>First principles</h2>
 <p>Generation is autoregressive. For one row, the model reads up to 512 token
 ids, shape <code>(1, T)</code>, and returns logits <code>(1, T, 50257)</code>. Greedy decoding

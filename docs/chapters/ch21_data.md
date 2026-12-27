@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch21_data.html)
 
-**Question:** How much does the amount of training data matter at this scale,
-and what happens when the same data is repeated?
-
 ## First principles
 
 A token is one vocabulary item; `vocab_size` is 50257 and the corpus averages

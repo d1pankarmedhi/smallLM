@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch17_optimizer.html)
 
-**Question:** The model, the data and the schedule are fixed. What can the
-optimizer itself do about weight decay?
-
 ## First principles
 
 AdamW updates every weight `w` from its gradient using running averages of `g`

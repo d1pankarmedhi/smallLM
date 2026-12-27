@@ -2,8 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch11_gqa.html)
 
-**Question:** Does every query head need its own key and value head?
-
 ## First principles
 
 Multi-head attention in chapter 04 runs 8 heads in parallel on the 128-wide

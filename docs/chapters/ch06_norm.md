@@ -2,8 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch06_norm.html)
 
-**Question:** Does normalization need the mean subtraction and the bias?
-
 ## First principles
 
 Normalization keeps the scale of activations predictable from layer to layer.

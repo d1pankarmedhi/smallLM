@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 20: The input pipeline - smallLM 101</title>
-  <meta name="description" content="The model only sees batches of token windows. Where do those windows come from, and what does the cheapest way to produce them look like?">
+  <meta name="description" content="Input pipeline: materialized windows vs on-the-fly Batcher, DataLoader workers">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,8 +173,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> The model only sees batches of token windows. Where do those
-windows come from, and what does the cheapest way to produce them look like?</p>
 <h2>First principles</h2>
 <p>The model reads batches of token ids, not text. A token is a vocabulary index;
 the tokenizer (<code>vocab_size</code> 50257) turns TinyStories into one flat tensor. The

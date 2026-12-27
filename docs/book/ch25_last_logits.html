@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 25: The output head on the last position only - smallLM 101</title>
-  <meta name="description" content="In the naive generation loop the model projects all T positions through the output head and then throws away every row except the last one. How much work is ...">
+  <meta name="description" content="Output head on the last position only">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -164,9 +164,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> In the naive generation loop the model projects all T positions
-through the output head and then throws away every row except the last one.
-How much work is that, and which part of the model is doing it?</p>
 <h2>First principles</h2>
 <p>A token is an integer id from the 50257-token vocabulary. An embedding turns
 each id into 128 numbers, and a position embedding does the same for its index

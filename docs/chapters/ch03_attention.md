@@ -2,9 +2,6 @@
 
 **Diagram:** [open the figure](../diagrams/ch03_attention.html)
 
-**Question:** Can the model choose what to read from its history instead of
-using fixed slots?
-
 ## First principles
 
 Chapter 02's MLP reads a fixed 64-token window: every slot has weights in

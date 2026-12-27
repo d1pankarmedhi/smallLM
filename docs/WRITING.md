@@ -11,8 +11,6 @@ beginner can read the book in any order or straight through.
 
 **Diagram:** [open the figure](../diagrams/<chapter_id>.html)
 
-**Question:** one or two sentences naming the problem this chapter solves.
-
 ## First principles
 
 Start from the simplest version of the problem. Define every term a beginner

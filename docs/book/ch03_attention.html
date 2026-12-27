@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chapter 03: Single-head causal attention - smallLM 101</title>
-  <meta name="description" content="Can the model choose what to read from its history instead of using fixed slots?">
+  <meta name="description" content="Single-head causal attention">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,8 +168,6 @@
         </figure>
 
         <div class="prose">
-<p class="question"><strong>Question:</strong> Can the model choose what to read from its history instead of
-using fixed slots?</p>
 <h2>First principles</h2>
 <p>Chapter 02's MLP reads a fixed 64-token window: every slot has weights in
 <code>fc1</code>. Attention keeps history variable. Each position is projected into a
